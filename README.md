@@ -46,7 +46,6 @@ If you find a bug or want to suggest an even weirder feature that has never been
     <img src="cover.png" alt="MnemOS Desktop - Main View" width="100%" style="scroll-snap-align: start; border-radius: 8px; min-width: 80%; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
     <img src="cover2.png" alt="MnemOS Desktop - Alternate View" width="100%" style="scroll-snap-align: start; border-radius: 8px; min-width: 80%; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
   </div>
-  <p style="color: #888; font-size: 0.85em; margin-top: 8px;"><em>Scroll horizontally to browse screenshots →</em></p>
 </div>
 
 ## Developer
