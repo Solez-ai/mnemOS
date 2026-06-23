@@ -1,0 +1,3735 @@
+<!doctype html>
+<html lang="en" class="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>MnemOS - Web Workstation</title>
+
+        <!-- Favicon -->
+        <link rel="icon" type="image/png" href="favicon.png" />
+
+        <!-- Open Graph / Social Preview -->
+        <meta property="og:title" content="MnemOS - Web Workstation" />
+        <meta property="og:description" content="A cognitive workspace operating system — capture thoughts, manage tasks, and visualize ideas in a retro-futuristic desktop interface." />
+        <meta property="og:image" content="cover.png" />
+        <meta property="og:image:width" content="1920" />
+        <meta property="og:image:height" content="1080" />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="cover.png" />
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: [
+                                "Plus Jakarta Sans",
+                                "Inter",
+                                "system-ui",
+                                "sans-serif",
+                            ],
+                            mono: ["JetBrains Mono", "Fira Code", "monospace"],
+                        },
+                        colors: {
+                            sys: {
+                                bg: "var(--sys-bg)",
+                                surface: "var(--sys-surface)",
+                                border: "var(--sys-border)",
+                                accent: "var(--sys-accent)",
+                                accentDim: "var(--sys-accent-dim)",
+                                textMuted: "var(--sys-text-muted)",
+                                textActive: "var(--sys-text-active)",
+                                windowTitle: "var(--sys-window-title)",
+                                desktopBg: "var(--sys-desktop-bg)",
+                            },
+                        },
+                    },
+                },
+            };
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+
+        <style>
+            :root {
+                --sys-bg: #f4f4f7;
+                --sys-surface: #ffffff;
+                --sys-border: #d4d4d8;
+                --sys-accent: #10b981;
+                --sys-accent-dim: #e6fcf5;
+                --sys-text-muted: #71717a;
+                --sys-text-active: #18181b;
+                --sys-window-title: #e4e4e7;
+                --sys-desktop-bg: #e2e8f0;
+            }
+
+            .dark {
+                --sys-bg: #09090b;
+                --sys-surface: #121214;
+                --sys-border: #27272a;
+                --sys-accent: #10b981;
+                --sys-accent-dim: #064e3b;
+                --sys-text-muted: #a1a1aa;
+                --sys-text-active: #f4f4f5;
+                --sys-window-title: #1c1c1f;
+                --sys-desktop-bg: #030712;
+            }
+
+            body {
+                font-family: "Plus Jakarta Sans", sans-serif;
+                background-color: var(--sys-desktop-bg);
+                color: var(--sys-text-active);
+                overflow: hidden;
+                user-select: none;
+            }
+
+            .mono-font {
+                font-family: "JetBrains Mono", monospace;
+            }
+
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: var(--sys-border);
+                border-radius: 4px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--sys-text-muted);
+            }
+
+            .decay-none {
+                opacity: 1;
+                filter: saturate(1);
+            }
+            .decay-mild {
+                opacity: 0.9;
+                filter: saturate(0.8);
+            }
+            .decay-heavy {
+                opacity: 0.7;
+                filter: saturate(0.5);
+            }
+            .decay-forgotten {
+                opacity: 0.5;
+                filter: saturate(0.2) blur(0.2px);
+            }
+
+            .sys-window {
+                position: absolute;
+                min-width: 280px;
+                min-height: 200px;
+                border-radius: 12px;
+                border: 1px solid var(--sys-border);
+                background: var(--sys-surface);
+                box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.35);
+                transition:
+                    opacity 0.15s ease,
+                    transform 0.15s ease;
+                z-index: 10;
+            }
+
+            .sys-window.is-maximized {
+                top: 36px !important;
+                left: 0 !important;
+                width: 100vw !important;
+                height: calc(100vh - 36px - 64px) !important;
+                transform: none !important;
+                border-radius: 0;
+            }
+
+            .sys-window.is-minimized {
+                display: none !important;
+            }
+
+            .bead-close {
+                background-color: #ef4444;
+            }
+            .bead-close:hover {
+                background-color: #dc2626;
+            }
+            .bead-min {
+                background-color: #eab308;
+            }
+            .bead-min:hover {
+                background-color: #ca8a04;
+            }
+            .bead-max {
+                background-color: #22c55e;
+            }
+            .bead-max:hover {
+                background-color: #16a34a;
+            }
+
+            @keyframes matrixPulse {
+                0% {
+                    text-shadow: 0 0 0px rgba(16, 185, 129, 0);
+                }
+                50% {
+                    text-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+                }
+                100% {
+                    text-shadow: 0 0 0px rgba(16, 185, 129, 0);
+                }
+            }
+            .quantum-shimmer {
+                animation: matrixPulse 1.2s ease-in-out;
+            }
+        </style>
+    </head>
+    <body
+        class="min-h-screen flex flex-col antialiased select-none overflow-hidden transition-colors duration-300"
+    >
+        <header
+            class="h-9 border-b border-sys-border bg-sys-surface/80 backdrop-blur-md flex items-center justify-between px-4 z-50 select-none mono-font text-xs tracking-wider shrink-0 shadow-sm"
+        >
+            <div class="flex items-center space-x-4">
+                <div
+                    class="flex items-center space-x-2 text-sys-accent cursor-pointer"
+                    onclick="UI.showDesktopDialog('about-system')"
+                >
+                    <svg
+                        class="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path
+                            d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
+                        />
+                    </svg>
+                    <span class="font-bold">MnemOS</span>
+                    <span class="text-sys-border">|</span>
+                    <span
+                        class="text-sys-textMuted uppercase text-[10px]"
+                        id="os-mode-indicator"
+                        >Active Workstation</span
+                    >
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <button
+                    id="theme-toggle-btn"
+                    class="p-1 rounded-md hover:bg-sys-border/40 text-sys-textMuted hover:text-sys-textActive transition-all"
+                    title="Toggle System Theme"
+                >
+                    <svg
+                        class="w-4 h-4 hidden dark:block text-amber-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"
+                        />
+                    </svg>
+                    <svg
+                        class="w-4 h-4 block dark:hidden text-indigo-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                        />
+                    </svg>
+                </button>
+
+                <div
+                    class="hidden md:flex items-center space-x-2 text-sys-textMuted"
+                >
+                    <span>MEM_POOL:</span>
+                    <span
+                        id="mem-pool-usage"
+                        class="text-sys-accent font-semibold"
+                        >0.00 KB</span
+                    >
+                    <span class="text-sys-border">|</span>
+                    <span>INDEX_COUNT:</span>
+                    <span id="index-count" class="text-sys-accent font-semibold"
+                        >0</span
+                    >
+                </div>
+
+                <div class="flex items-center space-x-2 text-sys-textActive">
+                    <span
+                        class="inline-block w-2 h-2 rounded-full bg-sys-accent animate-pulse"
+                    ></span>
+                    <span id="system-clock">12:00:00 AM</span>
+                </div>
+            </div>
+        </header>
+
+        <main
+            class="flex-1 relative overflow-hidden p-4 flex flex-col items-start gap-4"
+        >
+            <!-- DESKTOP SHORTCUTS -->
+            <div
+                class="grid grid-flow-col grid-rows-6 gap-6 z-10 select-none max-h-[80vh] shrink-0"
+            >
+                <div
+                    class="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-sys-border/30 border border-transparent hover:border-sys-border/40 cursor-pointer transition-all w-20 text-center"
+                    onclick="UI.openWindow('win-ingest')"
+                >
+                    <div
+                        class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-sys-accent shadow-sm mb-1.5"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                    <span
+                        class="text-[10px] font-semibold tracking-wide truncate w-full px-0.5 text-sys-textActive"
+                        >Ingest</span
+                    >
+                </div>
+
+                <div
+                    class="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-sys-border/30 border border-transparent hover:border-sys-border/40 cursor-pointer transition-all w-20 text-center"
+                    onclick="UI.openWindow('win-vault')"
+                >
+                    <div
+                        class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 shadow-sm mb-1.5"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path d="M4 6h16M4 12h16M4 18h7" />
+                        </svg>
+                    </div>
+                    <span
+                        class="text-[10px] font-semibold tracking-wide truncate w-full px-0.5 text-sys-textActive"
+                        >Vault</span
+                    >
+                </div>
+
+                <div
+                    class="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-sys-border/30 border border-transparent hover:border-sys-border/40 cursor-pointer transition-all w-20 text-center"
+                    onclick="UI.openWindow('win-focus')"
+                >
+                    <div
+                        class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500 shadow-sm mb-1.5"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                        </svg>
+                    </div>
+                    <span
+                        class="text-[10px] font-semibold tracking-wide truncate w-full px-0.5 text-sys-textActive"
+                        >Focus</span
+                    >
+                </div>
+
+                <div
+                    class="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-sys-border/30 border border-transparent hover:border-sys-border/40 cursor-pointer transition-all w-20 text-center"
+                    onclick="UI.openWindow('win-clusters')"
+                >
+                    <div
+                        class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-500 shadow-sm mb-1.5"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                        </svg>
+                    </div>
+                    <span
+                        class="text-[10px] font-semibold tracking-wide truncate w-full px-0.5 text-sys-textActive"
+                        >Clusters</span
+                    >
+                </div>
+
+                <div
+                    class="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-sys-border/30 border border-transparent hover:border-sys-border/40 cursor-pointer transition-all w-20 text-center"
+                    onclick="UI.openWindow('win-forge')"
+                >
+                    <div
+                        class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-sm mb-1.5"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                            />
+                        </svg>
+                    </div>
+                    <span
+                        class="text-[10px] font-semibold tracking-wide truncate w-full px-0.5 text-sys-textActive"
+                        >Smelter</span
+                    >
+                </div>
+
+                <div
+                    class="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-sys-border/30 border border-transparent hover:border-sys-border/40 cursor-pointer transition-all w-20 text-center"
+                    onclick="UI.openWindow('win-telemetry')"
+                >
+                    <div
+                        class="w-12 h-12 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-500 shadow-sm mb-1.5"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                            />
+                        </svg>
+                    </div>
+                    <span
+                        class="text-[10px] font-semibold tracking-wide truncate w-full px-0.5 text-sys-textActive"
+                        >Specs</span
+                    >
+                </div>
+            </div>
+
+            <!-- WINDOW 1: INGESTION CONSOLE -->
+            <div
+                id="win-ingest"
+                class="sys-window w-[360px] h-[340px] flex flex-col"
+                style="top: 60px; left: 160px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-ingest')"
+                >
+                    <div class="flex space-x-1.5 items-center">
+                        <button
+                            class="w-3 h-3 rounded-full bead-close"
+                            onclick="UI.closeWindow('win-ingest')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-min"
+                            onclick="UI.minimizeWindow('win-ingest')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-max"
+                            onclick="UI.maximizeWindow('win-ingest')"
+                        ></button>
+                    </div>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center pr-9"
+                        >Ingestion Console</span
+                    >
+                </div>
+                <div
+                    class="flex-1 p-4 overflow-y-auto space-y-4 flex flex-col justify-between"
+                >
+                    <div class="space-y-3">
+                        <div
+                            class="flex justify-between items-center select-none"
+                        >
+                            <span
+                                class="mono-font text-xs text-sys-textMuted font-bold tracking-widest uppercase"
+                                >Inbound Cognitive Node</span
+                            >
+                            <span
+                                id="detect-badge"
+                                class="text-[9px] mono-font px-1.5 py-0.5 rounded bg-sys-border border border-sys-border text-sys-textMuted"
+                                >Note</span
+                            >
+                        </div>
+                        <textarea
+                            id="capture-input"
+                            placeholder="Write a thought, build a checkbox task with '- [ ]', drop an https:// link, or write script code blocks..."
+                            class="w-full bg-sys-bg border border-sys-border rounded-lg p-3 text-xs focus:outline-none focus:border-sys-accent transition-all duration-150 resize-none placeholder:text-sys-textMuted focus:ring-1 focus:ring-sys-accent text-sys-textActive flex-1 min-h-[120px]"
+                        ></textarea>
+                    </div>
+                    <div
+                        class="flex justify-between items-center text-[10px] text-sys-textMuted shrink-0 pt-2 select-none"
+                    >
+                        <span class="mono-font">Ctrl+Enter to commit</span>
+                        <button
+                            id="commit-btn"
+                            class="bg-sys-accent hover:bg-sys-accent/90 text-sys-bg font-bold px-4 py-1.5 rounded-md transition-colors text-[10px] flex items-center space-x-1"
+                        >
+                            <span>Ingest Node</span>
+                            <svg
+                                class="w-3 h-3"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                stroke-width="2.5"
+                            >
+                                <path d="M5 12h14M12 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 2: COGNITIVE MEMORY VAULT -->
+            <div
+                id="win-vault"
+                class="sys-window w-[580px] h-[480px] flex flex-col"
+                style="top: 80px; left: 540px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-vault')"
+                >
+                    <div class="flex space-x-1.5 items-center">
+                        <button
+                            class="w-3 h-3 rounded-full bead-close"
+                            onclick="UI.closeWindow('win-vault')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-min"
+                            onclick="UI.minimizeWindow('win-vault')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-max"
+                            onclick="UI.maximizeWindow('win-vault')"
+                        ></button>
+                    </div>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center pr-9"
+                        >Memory Vault Explorer</span
+                    >
+                </div>
+
+                <div
+                    class="h-10 border-b border-sys-border px-4 flex items-center justify-between bg-sys-bg/20 select-none shrink-0"
+                >
+                    <div class="flex items-center space-x-2">
+                        <button
+                            id="nav-all"
+                            class="text-[10px] px-2 py-0.5 rounded font-bold mono-font text-sys-textActive bg-sys-border/50"
+                        >
+                            All
+                        </button>
+                        <button
+                            id="nav-pinned"
+                            class="text-[10px] px-2 py-0.5 rounded font-bold mono-font text-sys-textMuted hover:text-sys-textActive"
+                        >
+                            Pinned
+                        </button>
+                        <button
+                            id="nav-tasks"
+                            class="text-[10px] px-2 py-0.5 rounded font-bold mono-font text-sys-textMuted hover:text-sys-textActive"
+                        >
+                            Tasks
+                        </button>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input
+                            type="text"
+                            id="search-input"
+                            placeholder="Search registers..."
+                            class="bg-sys-bg border border-sys-border rounded px-2.5 py-0.5 pr-6 text-[10px] focus:outline-none focus:border-sys-accent w-40 text-sys-textActive placeholder:text-sys-textMuted"
+                        />
+                        <button
+                            id="clear-search-btn"
+                            class="absolute right-2 text-sys-textMuted hover:text-sys-textActive hidden text-[10px] focus:outline-none"
+                            title="Clear filter"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    class="flex-1 overflow-y-auto p-4 space-y-4"
+                    id="timeline-scroll"
+                >
+                    <div id="pinned-section" class="space-y-3 hidden">
+                        <div
+                            class="flex items-center space-x-2 text-[9px] text-amber-500 font-bold mono-font tracking-wider"
+                        >
+                            <svg
+                                class="w-3 h-3 fill-current"
+                                viewBox="0 0 20 20"
+                            >
+                                <path
+                                    d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v.184A3 3 0 005.184 5h-.368A3 3 0 002 8v1a3 3 0 003 3h.184A3 3 0 006 11.184V13.5a1.5 1.5 0 001.5 1.5h4a1.5 1.5 0 001.5-1.5V11.18c.28.14.59.23.92.27l10 2A1 1 0 0025 12V3.5a1 1 0 00-.7-.9z"
+                                />
+                            </svg>
+                            <span>PINNED REGISTERS</span>
+                        </div>
+                        <div
+                            id="pinned-grid"
+                            class="grid grid-cols-1 gap-3"
+                        ></div>
+                        <hr class="border-sys-border my-2" />
+                    </div>
+
+                    <div
+                        class="text-[9px] text-sys-textMuted tracking-wider font-bold uppercase select-none"
+                    >
+                        Chronological Database
+                    </div>
+
+                    <div id="timeline-container" class="space-y-3"></div>
+
+                    <div
+                        id="timeline-empty-state"
+                        class="flex flex-col items-center justify-center py-16 text-center space-y-3 select-none"
+                    >
+                        <div
+                            class="w-10 h-10 rounded-full border border-dashed border-sys-border flex items-center justify-center text-sys-textMuted"
+                        >
+                            <svg
+                                class="w-5 h-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-sys-textActive">
+                                Cognitive Base Empty
+                            </p>
+                            <p class="text-[10px] text-sys-textMuted mt-0.5">
+                                Please write an actual, real thought inside the
+                                Ingestion Console.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 3: COGNITIVE FOCUS CHAMBER -->
+            <div
+                id="win-focus"
+                class="sys-window w-[560px] h-[380px] flex flex-col"
+                style="top: 240px; left: 100px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-focus')"
+                >
+                    <div class="flex space-x-1.5 items-center">
+                        <button
+                            class="w-3 h-3 rounded-full bead-close"
+                            onclick="UI.closeWindow('win-focus')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-min"
+                            onclick="UI.minimizeWindow('win-focus')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-max"
+                            onclick="UI.maximizeWindow('win-focus')"
+                        ></button>
+                    </div>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center pr-9"
+                        >Focus Chamber</span
+                    >
+                </div>
+                <div
+                    class="flex-1 p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6 items-center"
+                >
+                    <div class="space-y-4">
+                        <div>
+                            <span
+                                class="mono-font text-[9px] text-purple-500 font-bold uppercase tracking-wider block"
+                                >Isolated Task Profile</span
+                            >
+                            <h3
+                                class="text-base font-bold tracking-tight text-sys-textActive"
+                                id="focus-card-title"
+                            >
+                                Select task queue node
+                            </h3>
+                        </div>
+                        <div
+                            class="bg-sys-bg/40 border border-sys-border rounded-xl p-4 min-h-[90px] flex flex-col justify-between"
+                        >
+                            <p
+                                class="text-xs text-sys-textMuted leading-relaxed"
+                                id="focus-card-body"
+                            >
+                                Select an active checklist node below to isolate
+                                performance cycles.
+                            </p>
+                            <div
+                                class="flex space-x-2 pt-2"
+                                id="focus-action-btns"
+                            ></div>
+                        </div>
+                        <div class="space-y-2 select-none">
+                            <span
+                                class="mono-font text-[9px] text-sys-textMuted uppercase block"
+                                >Pending Isolations</span
+                            >
+                            <div
+                                id="focus-queue"
+                                class="space-y-1 max-h-24 overflow-y-auto pr-1"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex flex-col items-center justify-center p-6 bg-sys-bg/30 border border-sys-border rounded-2xl space-y-4 select-none"
+                    >
+                        <div
+                            class="mono-font text-5xl font-bold tracking-widest text-sys-textActive"
+                            id="focus-timer"
+                        >
+                            25:00
+                        </div>
+                        <div class="flex space-x-2">
+                            <button
+                                id="timer-toggle"
+                                class="px-4 py-1.5 bg-purple-600 hover:bg-purple-500 text-sys-surface rounded-full font-bold text-xs transition-colors w-20"
+                            >
+                                Start
+                            </button>
+                            <button
+                                id="timer-reset"
+                                class="px-3 py-1.5 border border-sys-border hover:border-purple-900 text-sys-textMuted hover:text-sys-textActive rounded-full text-xs transition-colors"
+                            >
+                                Reset
+                            </button>
+                        </div>
+                        <p
+                            class="text-[9px] text-sys-textMuted text-center leading-relaxed"
+                        >
+                            Runs classical 25m focus blocks directly within the
+                            sandbox core.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 4: AUTO CLUSTERS INDEX -->
+            <div
+                id="win-clusters"
+                class="sys-window w-[340px] h-[280px] flex flex-col"
+                style="top: 420px; left: 680px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-clusters')"
+                >
+                    <div class="flex space-x-1.5 items-center">
+                        <button
+                            class="w-3 h-3 rounded-full bead-close"
+                            onclick="UI.closeWindow('win-clusters')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-min"
+                            onclick="UI.minimizeWindow('win-clusters')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-max"
+                            onclick="UI.maximizeWindow('win-clusters')"
+                        ></button>
+                    </div>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center pr-9"
+                        >Cluster Indexes</span
+                    >
+                </div>
+                <div class="flex-1 p-4 overflow-y-auto space-y-3">
+                    <div class="flex justify-between items-center select-none">
+                        <span
+                            class="mono-font text-xs text-sys-textMuted font-bold tracking-widest uppercase"
+                            >Auto Cluster Matrix</span
+                        >
+                        <span
+                            class="text-[8px] text-sys-textMuted font-bold uppercase tracking-wider"
+                            >Tag-less Associations</span
+                        >
+                    </div>
+                    <div
+                        id="clusters-container"
+                        class="flex flex-wrap gap-2"
+                    ></div>
+                </div>
+            </div>
+
+            <!-- WINDOW 5: COGNITIVE SMELTER FORGE -->
+            <div
+                id="win-forge"
+                class="sys-window w-[440px] h-[400px] flex flex-col"
+                style="top: 180px; left: 400px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-forge')"
+                >
+                    <div class="flex space-x-1.5 items-center">
+                        <button
+                            class="w-3 h-3 rounded-full bead-close"
+                            onclick="UI.closeWindow('win-forge')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-min"
+                            onclick="UI.minimizeWindow('win-forge')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-max"
+                            onclick="UI.maximizeWindow('win-forge')"
+                        ></button>
+                    </div>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center pr-9"
+                        >Cognitive Smelter Forge</span
+                    >
+                </div>
+                <div class="flex-1 p-4 flex flex-col justify-between space-y-4">
+                    <div class="grid grid-cols-2 gap-3 shrink-0">
+                        <div>
+                            <span
+                                class="text-[9px] font-bold text-amber-500 uppercase block tracking-wider mb-1"
+                                >Reactant Node Alpha</span
+                            >
+                            <select
+                                id="forge-node-1"
+                                class="w-full bg-sys-bg border border-sys-border rounded p-1.5 text-[10px] focus:outline-none focus:border-amber-500 text-sys-textActive"
+                            >
+                                <option value="">-- Load Memory --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span
+                                class="text-[9px] font-bold text-amber-500 uppercase block tracking-wider mb-1"
+                                >Reactant Node Beta</span
+                            >
+                            <select
+                                id="forge-node-2"
+                                class="w-full bg-sys-bg border border-sys-border rounded p-1.5 text-[10px] focus:outline-none focus:border-amber-500 text-sys-textActive"
+                            >
+                                <option value="">-- Load Memory --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Particle Reactor Core Visual -->
+                    <div
+                        class="flex-1 relative border border-sys-border bg-sys-bg rounded-lg overflow-hidden flex items-center justify-center min-h-[140px]"
+                    >
+                        <canvas
+                            id="forge-canvas"
+                            class="absolute inset-0 w-full h-full pointer-events-auto"
+                        ></canvas>
+                        <div
+                            class="text-center z-10 p-3 select-none pointer-events-none"
+                        >
+                            <span
+                                id="forge-status"
+                                class="mono-font text-[9px] text-sys-textMuted uppercase tracking-widest block"
+                                >REACTOR RECEPTACLES VACANT</span
+                            >
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex justify-between items-center select-none shrink-0 pt-1"
+                    >
+                        <span
+                            class="text-[9px] text-sys-textMuted leading-snug max-w-[200px]"
+                            >Smelting collapses parent nodes to forge unified
+                            crystalline insights. Drag terms inside the neon
+                            core!</span
+                        >
+                        <button
+                            id="forge-execute"
+                            class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg text-[10px] uppercase tracking-wider transition-colors"
+                        >
+                            Engage Lexical Fusion
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 6: TELEMETRY & SYSTEM RECOVERY -->
+            <div
+                id="win-telemetry"
+                class="sys-window w-[360px] h-[360px] flex flex-col"
+                style="top: 140px; left: 1060px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-telemetry')"
+                >
+                    <div class="flex space-x-1.5 items-center">
+                        <button
+                            class="w-3 h-3 rounded-full bead-close"
+                            onclick="UI.closeWindow('win-telemetry')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-min"
+                            onclick="UI.minimizeWindow('win-telemetry')"
+                        ></button>
+                        <button
+                            class="w-3 h-3 rounded-full bead-max"
+                            onclick="UI.maximizeWindow('win-telemetry')"
+                        ></button>
+                    </div>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center pr-9"
+                        >Kernel Telemetry</span
+                    >
+                </div>
+                <div
+                    class="flex-1 p-4 overflow-y-auto space-y-4 flex flex-col justify-between"
+                >
+                    <div class="space-y-3 select-none">
+                        <span
+                            class="mono-font text-[9px] text-sys-textMuted font-bold tracking-widest uppercase block"
+                            >Workstation Telemetry Registers</span
+                        >
+                        <div class="grid grid-cols-2 gap-2">
+                            <div
+                                class="bg-sys-bg/50 border border-sys-border rounded-lg p-2.5"
+                            >
+                                <span
+                                    class="text-[9px] text-sys-textMuted block uppercase tracking-wider font-semibold"
+                                    >Retention index</span
+                                >
+                                <span
+                                    class="text-sm font-bold text-sys-textActive"
+                                    id="metric-retention"
+                                    >0%</span
+                                >
+                                <div
+                                    class="w-full bg-sys-border h-1 rounded-full mt-1.5 overflow-hidden"
+                                >
+                                    <div
+                                        class="bg-sys-accent h-full w-0"
+                                        id="bar-retention"
+                                    ></div>
+                                </div>
+                            </div>
+                            <div
+                                class="bg-sys-bg/50 border border-sys-border rounded-lg p-2.5"
+                            >
+                                <span
+                                    class="text-[9px] text-sys-textMuted block uppercase tracking-wider font-semibold"
+                                    >Active tasks</span
+                                >
+                                <span
+                                    class="text-sm font-bold text-cyan-500"
+                                    id="metric-tasks"
+                                    >0</span
+                                >
+                                <div
+                                    class="w-full bg-sys-border h-1 rounded-full mt-1.5 overflow-hidden"
+                                >
+                                    <div
+                                        class="bg-cyan-500 h-full w-0"
+                                        id="bar-tasks"
+                                    ></div>
+                                </div>
+                            </div>
+                            <div
+                                class="bg-sys-bg/50 border border-sys-border rounded-lg p-2.5"
+                            >
+                                <span
+                                    class="text-[9px] text-sys-textMuted block uppercase tracking-wider font-semibold"
+                                    >Decayed nodes</span
+                                >
+                                <span
+                                    class="text-sm font-bold text-amber-500"
+                                    id="metric-decayed"
+                                    >0</span
+                                >
+                                <div
+                                    class="w-full bg-sys-border h-1 rounded-full mt-1.5 overflow-hidden"
+                                >
+                                    <div
+                                        class="bg-amber-500 h-full w-0"
+                                        id="bar-decayed"
+                                    ></div>
+                                </div>
+                            </div>
+                            <div
+                                class="bg-sys-bg/50 border border-sys-border rounded-lg p-2.5"
+                            >
+                                <span
+                                    class="text-[9px] text-sys-textMuted block uppercase tracking-wider font-semibold"
+                                    >Associations</span
+                                >
+                                <span
+                                    class="text-sm font-bold text-purple-500"
+                                    id="metric-clusters"
+                                    >0</span
+                                >
+                                <div
+                                    class="w-full bg-sys-border h-1 rounded-full mt-1.5 overflow-hidden"
+                                >
+                                    <div
+                                        class="bg-purple-500 h-full w-0"
+                                        id="bar-clusters"
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="border-t border-sys-border/60 pt-3 flex flex-col space-y-2"
+                    >
+                        <button
+                            onclick="UI.simulateMemoryDecay()"
+                            class="w-full py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 rounded-lg text-[10px] mono-font border border-amber-500/30 font-bold text-center transition-all"
+                        >
+                            Simulate Entropic Decay (Test Decryptor)
+                        </button>
+                        <button
+                            onclick="UI.triggerExportAction()"
+                            class="w-full py-1.5 bg-sys-bg hover:bg-sys-border/50 text-sys-textActive rounded-lg text-[10px] mono-font border border-sys-border font-bold text-center transition-all"
+                        >
+                            Backup Local Workspace
+                        </button>
+                        <button
+                            onclick="UI.promptWipeConfirmation()"
+                            class="w-full py-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-500 rounded-lg text-[10px] mono-font border border-red-500/30 font-bold text-center transition-all"
+                        >
+                            Purge Memory Disk
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 7: MNEMONIC RECALL DECRYPTOR (SPECIAL FUNCTIONALITY MODAL WINDOW) -->
+            <div
+                id="win-decryptor"
+                class="sys-window w-[420px] h-[340px] flex flex-col"
+                style="top: 150px; left: 350px; display: none"
+            >
+                <div
+                    class="h-8 rounded-t-xl bg-sys-windowTitle border-b border-sys-border px-3 flex items-center justify-between cursor-move shrink-0"
+                    onmousedown="UI.windowFocused('win-decryptor')"
+                >
+                    <span
+                        class="w-3 h-3 rounded-full bead-close"
+                        onclick="UI.closeWindow('win-decryptor')"
+                    ></span>
+                    <span
+                        class="text-[10px] font-bold tracking-wider text-purple-500 uppercase select-none mono-font flex-1 text-center"
+                        >Recall Stabilizer Protocol</span
+                    >
+                </div>
+                <div class="flex-1 p-4 flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
+                        <span
+                            class="mono-font text-[9px] text-purple-400 font-bold uppercase tracking-wider block"
+                            >Observer Wave Collapse Match</span
+                        >
+                        <p class="text-xs text-sys-textMuted leading-relaxed">
+                            Entropic decay has fragmented this node. Select the
+                            correct semantic puzzle fragments in order to
+                            restore working cognitive integrity:
+                        </p>
+                    </div>
+
+                    <div
+                        class="bg-sys-bg border border-sys-border p-4 rounded-xl min-h-[80px]"
+                    >
+                        <div
+                            id="decrypt-puzzle-text"
+                            class="text-xs leading-relaxed text-sys-textActive select-none tracking-wide"
+                        ></div>
+                    </div>
+
+                    <div class="space-y-2 select-none">
+                        <span
+                            class="mono-font text-[8px] text-sys-textMuted uppercase block"
+                            >Semantic Candidate Bank</span
+                        >
+                        <div
+                            id="decrypt-candidates-container"
+                            class="flex flex-wrap gap-2"
+                        ></div>
+                    </div>
+
+                    <div class="flex justify-end space-x-2 shrink-0 pt-1">
+                        <button
+                            onclick="UI.closeWindow('win-decryptor')"
+                            class="px-3 py-1.5 text-[10px] text-sys-textMuted hover:text-sys-textActive border border-sys-border rounded bg-sys-bg font-semibold"
+                        >
+                            Abort
+                        </button>
+                        <button
+                            id="decrypt-submit-btn"
+                            class="px-4 py-1.5 text-[10px] text-white bg-purple-600 hover:bg-purple-500 font-bold rounded shadow-md"
+                        >
+                            Stabilize Matrix
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer
+            class="h-16 bg-sys-surface/40 backdrop-blur-md border-t border-sys-border/60 z-40 select-none flex items-center justify-center gap-4 px-4 shadow-xl shrink-0"
+        >
+            <div
+                class="flex items-center space-x-4 bg-sys-surface/80 px-4 py-2 rounded-2xl border border-sys-border shadow-md"
+            >
+                <div
+                    id="dock-win-ingest"
+                    class="relative group cursor-pointer"
+                    onclick="UI.toggleWindow('win-ingest')"
+                >
+                    <div
+                        class="p-2 bg-emerald-500/10 border border-emerald-500/20 text-sys-accent rounded-xl hover:scale-105 transition-all"
+                        title="Ingestion Console"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                    <div
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-sys-accent hidden"
+                        id="indicator-win-ingest"
+                    ></div>
+                </div>
+
+                <div
+                    id="dock-win-vault"
+                    class="relative group cursor-pointer"
+                    onclick="UI.toggleWindow('win-vault')"
+                >
+                    <div
+                        class="p-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 rounded-xl hover:scale-105 transition-all"
+                        title="Memory Vault"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path d="M4 6h16M4 12h16M4 18h7" />
+                        </svg>
+                    </div>
+                    <div
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-indigo-500 hidden"
+                        id="indicator-win-vault"
+                    ></div>
+                </div>
+
+                <div
+                    id="dock-win-focus"
+                    class="relative group cursor-pointer"
+                    onclick="UI.toggleWindow('win-focus')"
+                >
+                    <div
+                        class="p-2 bg-purple-500/10 border border-purple-500/20 text-purple-500 rounded-xl hover:scale-105 transition-all"
+                        title="Focus Chamber"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                        </svg>
+                    </div>
+                    <div
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-purple-500 hidden"
+                        id="indicator-win-focus"
+                    ></div>
+                </div>
+
+                <div
+                    id="dock-win-clusters"
+                    class="relative group cursor-pointer"
+                    onclick="UI.toggleWindow('win-clusters')"
+                >
+                    <div
+                        class="p-2 bg-cyan-500/10 border border-cyan-500/20 text-cyan-500 rounded-xl hover:scale-105 transition-all"
+                        title="Automated Clusters"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                        </svg>
+                    </div>
+                    <div
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-cyan-500 hidden"
+                        id="indicator-win-clusters"
+                    ></div>
+                </div>
+
+                <div
+                    id="dock-win-forge"
+                    class="relative group cursor-pointer"
+                    onclick="UI.toggleWindow('win-forge')"
+                >
+                    <div
+                        class="p-2 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-xl hover:scale-105 transition-all"
+                        title="Cognitive Smelter Forge"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                            />
+                        </svg>
+                    </div>
+                    <div
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-amber-500 hidden"
+                        id="indicator-win-forge"
+                    ></div>
+                </div>
+
+                <div
+                    id="dock-win-telemetry"
+                    class="relative group cursor-pointer"
+                    onclick="UI.toggleWindow('win-telemetry')"
+                >
+                    <div
+                        class="p-2 bg-pink-500/10 border border-pink-500/20 text-pink-500 rounded-xl hover:scale-105 transition-all"
+                        title="Kernel Telemetry Specs"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                            />
+                        </svg>
+                    </div>
+                    <div
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-pink-500 hidden"
+                        id="indicator-win-telemetry"
+                    ></div>
+                </div>
+
+                <div
+                    class="relative cursor-pointer"
+                    onclick="UI.toggleCommandPalette(true)"
+                >
+                    <div
+                        class="p-2 bg-sys-border text-sys-textActive rounded-xl hover:scale-105 transition-all"
+                        title="Command Palette (/)"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                            />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- COMMAND PALETTE OVERLAY -->
+        <div
+            id="command-palette"
+            class="fixed inset-0 bg-sys-bg/85 backdrop-blur-sm z-50 flex items-start justify-center pt-24 px-4 hidden"
+        >
+            <div
+                class="bg-sys-surface border border-sys-border w-full max-w-lg rounded-xl overflow-hidden glow-window transition-all transform scale-95 opacity-0 duration-150"
+                id="palette-card"
+            >
+                <div
+                    class="p-4 border-b border-sys-border flex items-center space-x-3 bg-sys-bg/30"
+                >
+                    <svg
+                        class="w-5 h-5 text-sys-accent"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input
+                        type="text"
+                        id="palette-search"
+                        placeholder="Enter workstation command (/search, /focus, /export, /wipe)..."
+                        class="w-full bg-transparent focus:outline-none text-xs text-sys-textActive placeholder:text-sys-textMuted mono-font"
+                        autocomplete="off"
+                    />
+                    <button
+                        onclick="UI.toggleCommandPalette(false)"
+                        class="text-sys-textMuted hover:text-sys-textActive"
+                    >
+                        <svg
+                            class="w-4 h-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div
+                    class="p-2 max-h-64 overflow-y-auto"
+                    id="palette-options"
+                ></div>
+
+                <div
+                    class="p-3 border-t border-sys-border bg-sys-bg/50 flex justify-between items-center text-[9px] text-sys-textMuted mono-font"
+                >
+                    <span
+                        >Navigate
+                        <kbd class="px-1 py-0.2 bg-sys-border rounded">↑</kbd>
+                        <kbd class="px-1 py-0.2 bg-sys-border rounded"
+                            >↓</kbd
+                        ></span
+                    >
+                    <span
+                        >Select
+                        <kbd class="px-1 py-0.2 bg-sys-border rounded"
+                            >Enter</kbd
+                        ></span
+                    >
+                    <span
+                        >Close
+                        <kbd class="px-1 py-0.2 bg-sys-border rounded"
+                            >Esc</kbd
+                        ></span
+                    >
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOM SYSTEM DIALOG MODAL -->
+        <div
+            id="system-dialog"
+            class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden"
+        >
+            <div
+                class="bg-sys-surface border border-sys-border rounded-xl shadow-2xl max-w-sm w-full overflow-hidden transition-all transform scale-95 opacity-0 duration-150"
+                id="dialog-card"
+            >
+                <div
+                    class="h-8 bg-sys-windowTitle border-b border-sys-border px-3 flex items-center shrink-0"
+                >
+                    <span
+                        class="text-[9px] font-bold tracking-wider text-sys-textMuted uppercase select-none mono-font flex-1 text-center"
+                        >MnemOS Core Warning</span
+                    >
+                </div>
+                <div class="p-5 space-y-4">
+                    <div class="flex items-start space-x-3">
+                        <div
+                            class="p-2 bg-red-500/10 text-red-500 rounded-lg shrink-0"
+                        >
+                            <svg
+                                class="w-5 h-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path
+                                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                                />
+                            </svg>
+                        </div>
+                        <div class="flex-1 space-y-1">
+                            <h4
+                                class="text-xs font-bold text-sys-textActive"
+                                id="dialog-title"
+                            >
+                                Confirm Action
+                            </h4>
+                            <p
+                                class="text-[10px] text-sys-textMuted leading-relaxed"
+                                id="dialog-message"
+                            ></p>
+                        </div>
+                    </div>
+                    <div
+                        class="flex items-center justify-end space-x-2 pt-1"
+                        id="dialog-actions-container"
+                    ></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SYSTEM TOASTS WRAPPER -->
+        <div
+            id="toast-wrapper"
+            class="fixed bottom-20 right-6 z-50 flex flex-col gap-2 pointer-events-none"
+        ></div>
+
+        <!-- JS MODULES -->
+        <script>
+            const APP_ID = "mnemos-local-kernel";
+            const STORAGE_KEY = `mnemos_v1_${APP_ID}_vault`;
+
+            const STOP_WORDS = new Set([
+                "the",
+                "a",
+                "and",
+                "to",
+                "of",
+                "in",
+                "is",
+                "for",
+                "on",
+                "with",
+                "at",
+                "by",
+                "an",
+                "be",
+                "this",
+                "that",
+                "from",
+                "it",
+                "or",
+                "are",
+                "as",
+                "your",
+                "my",
+                "we",
+                "i",
+                "our",
+                "you",
+                "if",
+                "then",
+                "else",
+                "but",
+                "not",
+                "will",
+                "can",
+                "should",
+                "would",
+                "have",
+                "has",
+                "had",
+                "been",
+                "was",
+                "were",
+                "about",
+                "into",
+            ]);
+
+            const MnemOSState = {
+                memories: [],
+                activeFilter: "all",
+                searchQuery: "",
+                dailySeed: "",
+                focusedItem: null,
+                focusTimer: null,
+                focusTimerSecondsLeft: 25 * 60,
+                focusTimerRunning: false,
+                topZIndex: 10,
+
+                init() {
+                    try {
+                        const localData = localStorage.getItem(STORAGE_KEY);
+                        this.memories = localData ? JSON.parse(localData) : [];
+                    } catch (e) {
+                        console.error("Local storage error:", e);
+                        this.memories = [];
+                    }
+                    this.generateDailySeed();
+                    this.computeClusters();
+                },
+
+                persist() {
+                    try {
+                        localStorage.setItem(
+                            STORAGE_KEY,
+                            JSON.stringify(this.memories),
+                        );
+                    } catch (e) {
+                        console.error("Storage persistence failed:", e);
+                    }
+                    this.computeClusters();
+                },
+
+                createMemory(rawContent) {
+                    if (!rawContent || !rawContent.trim()) return null;
+
+                    const cleanContent = rawContent.trim();
+                    const type = this.detectType(cleanContent);
+
+                    const item = {
+                        id:
+                            "mnem-" +
+                            Date.now() +
+                            "-" +
+                            Math.random().toString(36).substr(2, 5),
+                        content: cleanContent,
+                        type: type,
+                        timestamp: Date.now(),
+                        pinned: false,
+                        clusters: this.extractKeywords(cleanContent),
+                    };
+
+                    if (type === "task") item.completed = false;
+
+                    this.memories.unshift(item);
+                    this.persist();
+                    return item;
+                },
+
+                detectType(text) {
+                    if (/^(\s*-\s*\[\s*\])|^(todo:)|^(task:)/i.test(text))
+                        return "task";
+                    if (
+                        text.includes("```") ||
+                        (text.split("\n").length > 2 &&
+                            /([{};])|(\b(const|let|var|function|import|export|class|def|return)\b)/.test(
+                                text,
+                            ))
+                    )
+                        return "snippet";
+                    if (
+                        /https?:\/\/[^\s$.?#].[^\s]*/i.test(text) ||
+                        /www\.[^\s$.?#].[^\s]*/i.test(text)
+                    )
+                        return "link";
+                    return "note";
+                },
+
+                extractKeywords(text) {
+                    let clean = text.replace(/```[\s\S]*?```/g, "");
+                    clean = clean.replace(/https?:\/\/[^\s$.?#].[^\s]*/g, "");
+                    clean = clean.replace(/([a-z])([A-Z])/g, "$1 $2");
+                    clean = clean.replace(/[^a-zA-Z\s]/g, " ");
+
+                    const words = clean.toLowerCase().split(/\s+/);
+                    const uniqueValidWords = [];
+
+                    words.forEach((word) => {
+                        if (word.length > 2 && !STOP_WORDS.has(word)) {
+                            const formatted =
+                                word.charAt(0).toUpperCase() + word.slice(1);
+                            if (!uniqueValidWords.includes(formatted))
+                                uniqueValidWords.push(formatted);
+                        }
+                    });
+
+                    return uniqueValidWords.slice(0, 3);
+                },
+
+                computeClusters() {
+                    const associations = {};
+                    this.memories.forEach((mem) => {
+                        mem.clusters.forEach((cluster) => {
+                            if (!associations[cluster])
+                                associations[cluster] = [];
+                            associations[cluster].push(mem.id);
+                        });
+                    });
+                    return associations;
+                },
+
+                generateDailySeed() {
+                    const today = new Date();
+                    this.dailySeed = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+                },
+
+                deleteMemory(id) {
+                    this.memories = this.memories.filter((m) => m.id !== id);
+                    if (this.focusedItem && this.focusedItem.id === id)
+                        this.focusedItem = null;
+                    this.persist();
+                },
+
+                togglePin(id) {
+                    const mem = this.memories.find((m) => m.id === id);
+                    if (mem) {
+                        mem.pinned = !mem.pinned;
+                        this.persist();
+                    }
+                },
+
+                toggleTask(id) {
+                    const mem = this.memories.find((m) => m.id === id);
+                    if (mem && mem.type === "task") {
+                        mem.completed = !mem.completed;
+
+                        if (mem.completed) {
+                            if (mem.content.startsWith("- [ ]")) {
+                                mem.content = mem.content.replace(
+                                    "- [ ]",
+                                    "- [x]",
+                                );
+                            } else if (
+                                mem.content.toLowerCase().startsWith("todo:")
+                            ) {
+                                mem.content = mem.content.replace(
+                                    /todo:/i,
+                                    "DONE:",
+                                );
+                            }
+                        } else {
+                            if (mem.content.startsWith("- [x]")) {
+                                mem.content = mem.content.replace(
+                                    "- [x]",
+                                    "- [ ]",
+                                );
+                            } else if (
+                                mem.content.toLowerCase().startsWith("done:")
+                            ) {
+                                mem.content = mem.content.replace(
+                                    /done:/i,
+                                    "TODO:",
+                                );
+                            }
+                        }
+                        this.persist();
+                    }
+                },
+
+                getMetrics() {
+                    const total = this.memories.length;
+                    if (total === 0)
+                        return {
+                            retention: "100%",
+                            tasks: 0,
+                            decayed: 0,
+                            clusters: 0,
+                        };
+
+                    const tasks = this.memories.filter(
+                        (m) => m.type === "task" && !m.completed,
+                    ).length;
+                    const clustersCount = Object.keys(
+                        this.computeClusters(),
+                    ).length;
+                    const limitTime = 7 * 24 * 60 * 60 * 1000;
+                    const decayed = this.memories.filter(
+                        (m) => Date.now() - m.timestamp > limitTime,
+                    ).length;
+                    const ratio = Math.round(((total - decayed) / total) * 100);
+
+                    return {
+                        retention: `${ratio}%`,
+                        tasks,
+                        decayed,
+                        clusters: clustersCount,
+                    };
+                },
+            };
+
+            const Synthesizer = {
+                audioCtx: null,
+                init() {
+                    if (!this.audioCtx) {
+                        this.audioCtx = new (
+                            window.AudioContext || window.webkitAudioContext
+                        )();
+                    }
+                },
+                playChime() {
+                    this.init();
+                    if (this.audioCtx.state === "suspended")
+                        this.audioCtx.resume();
+
+                    const now = this.audioCtx.currentTime;
+                    const osc = this.audioCtx.createOscillator();
+                    const gain = this.audioCtx.createGain();
+
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(440, now + 0.15);
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                    osc.connect(gain);
+                    gain.connect(this.audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                },
+                playCharge() {
+                    this.init();
+                    if (this.audioCtx.state === "suspended")
+                        this.audioCtx.resume();
+
+                    const now = this.audioCtx.currentTime;
+                    const osc = this.audioCtx.createOscillator();
+                    const gain = this.audioCtx.createGain();
+
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 1.2);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.08, now + 1.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+
+                    osc.connect(gain);
+                    gain.connect(this.audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 1.26);
+                },
+                playExplode() {
+                    this.init();
+                    if (this.audioCtx.state === "suspended")
+                        this.audioCtx.resume();
+
+                    const now = this.audioCtx.currentTime;
+                    const bufferSize = this.audioCtx.sampleRate * 0.4;
+                    const buffer = this.audioCtx.createBuffer(
+                        1,
+                        bufferSize,
+                        this.audioCtx.sampleRate,
+                    );
+                    const data = buffer.getChannelData(0);
+
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+
+                    const noise = this.audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.audioCtx.createBiquadFilter();
+                    filter.type = "lowpass";
+                    filter.frequency.setValueAtTime(1200, now);
+                    filter.frequency.exponentialRampToValueAtTime(
+                        40,
+                        now + 0.4,
+                    );
+
+                    const gain = this.audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.audioCtx.destination);
+
+                    noise.start(now);
+                },
+            };
+
+            const QuantumSandbox = {
+                activeIntervals: new Map(),
+                symbols: "øµ∑∆Ω01X§¿@√",
+
+                scramble(element, originalText) {
+                    if (this.activeIntervals.has(element)) return;
+
+                    element.setAttribute("data-quantum", "true");
+                    element.classList.add(
+                        "font-mono",
+                        "text-sys-accent",
+                        "tracking-widest",
+                    );
+
+                    const interval = setInterval(() => {
+                        let scrambled = "";
+                        for (let i = 0; i < originalText.length; i++) {
+                            if (
+                                originalText[i] === " " ||
+                                originalText[i] === "\n"
+                            ) {
+                                scrambled += originalText[i];
+                            } else if (Math.random() < 0.25) {
+                                scrambled +=
+                                    this.symbols[
+                                        Math.floor(
+                                            Math.random() * this.symbols.length,
+                                        )
+                                    ];
+                            } else {
+                                scrambled += originalText[i];
+                            }
+                        }
+                        element.innerHTML = scrambled;
+                    }, 180);
+
+                    this.activeIntervals.set(element, {
+                        interval,
+                        originalText,
+                    });
+                },
+
+                collapse(element) {
+                    if (!this.activeIntervals.has(element)) return;
+
+                    const record = this.activeIntervals.get(element);
+                    clearInterval(record.interval);
+                    this.activeIntervals.delete(element);
+
+                    element.removeAttribute("data-quantum");
+                    element.classList.remove(
+                        "font-mono",
+                        "text-sys-accent",
+                        "tracking-widest",
+                    );
+                    element.classList.add("quantum-shimmer");
+
+                    element.innerHTML = UI.autoHyperlink(record.originalText);
+                    Synthesizer.playChime();
+
+                    setTimeout(() => {
+                        element.classList.remove("quantum-shimmer");
+                    }, 1200);
+                },
+
+                clearAll() {
+                    for (const [element, record] of this.activeIntervals) {
+                        clearInterval(record.interval);
+                    }
+                    this.activeIntervals.clear();
+                },
+            };
+
+            const LexicalForge = {
+                particles: [],
+                animationFrame: null,
+                canvas: null,
+                ctx: null,
+                fusing: false,
+                mouse: { x: 0, y: 0, active: false, grabbed: null },
+
+                init() {
+                    this.canvas = document.getElementById("forge-canvas");
+                    this.ctx = this.canvas.getContext("2d");
+                    this.resizeCanvas();
+                    this.bindPhysicsEvents();
+
+                    // Start a physics clock cycle immediately
+                    this.runPhysicsCycle();
+                },
+
+                resizeCanvas() {
+                    if (!this.canvas) return;
+                    this.canvas.width = this.canvas.parentElement.clientWidth;
+                    this.canvas.height = this.canvas.parentElement.clientHeight;
+                },
+
+                bindPhysicsEvents() {
+                    this.canvas.addEventListener("mousedown", (e) =>
+                        this.handleMouseDown(e),
+                    );
+                    this.canvas.addEventListener("mousemove", (e) =>
+                        this.handleMouseMove(e),
+                    );
+                    this.canvas.addEventListener("mouseup", () =>
+                        this.handleMouseUp(),
+                    );
+                    this.canvas.addEventListener("mouseleave", () =>
+                        this.handleMouseUp(),
+                    );
+
+                    // Touch bounds
+                    this.canvas.addEventListener("touchstart", (e) => {
+                        if (e.touches.length > 0) {
+                            const t = e.touches[0];
+                            this.handleMouseDown({
+                                clientX: t.clientX,
+                                clientY: t.clientY,
+                            });
+                        }
+                    });
+                    this.canvas.addEventListener("touchmove", (e) => {
+                        if (e.touches.length > 0) {
+                            const t = e.touches[0];
+                            this.handleMouseMove({
+                                clientX: t.clientX,
+                                clientY: t.clientY,
+                            });
+                        }
+                    });
+                    this.canvas.addEventListener("touchend", () =>
+                        this.handleMouseUp(),
+                    );
+                },
+
+                handleMouseDown(e) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    this.mouse.x = e.clientX - rect.left;
+                    this.mouse.y = e.clientY - rect.top;
+                    this.mouse.active = true;
+
+                    // Find if clicked on any particle word tag
+                    for (const p of this.particles) {
+                        const dx = this.mouse.x - p.x;
+                        const dy = this.mouse.y - p.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < p.width / 2 + 10) {
+                            this.mouse.grabbed = p;
+                            break;
+                        }
+                    }
+                },
+
+                handleMouseMove(e) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    this.mouse.x = e.clientX - rect.left;
+                    this.mouse.y = e.clientY - rect.top;
+                },
+
+                handleMouseUp() {
+                    this.mouse.active = false;
+                    this.mouse.grabbed = null;
+                },
+
+                loadSelectors() {
+                    const s1 = document.getElementById("forge-node-1");
+                    const s2 = document.getElementById("forge-node-2");
+
+                    const prev1 = s1.value;
+                    const prev2 = s2.value;
+
+                    s1.innerHTML =
+                        '<option value="">-- Load Memory --</option>';
+                    s2.innerHTML =
+                        '<option value="">-- Load Memory --</option>';
+
+                    MnemOSState.memories.forEach((mem) => {
+                        const trunc =
+                            mem.content.length > 35
+                                ? mem.content.substring(0, 35) + "..."
+                                : mem.content;
+                        const option = `<option value="${mem.id}">[${mem.id.substring(5, 9)}] ${trunc}</option>`;
+                        s1.insertAdjacentHTML("beforeend", option);
+                        s2.insertAdjacentHTML("beforeend", option);
+                    });
+
+                    s1.value = prev1;
+                    s2.value = prev2;
+
+                    // Listen to drop selections to load physical words
+                    s1.onchange = () => this.loadReactantParticles();
+                    s2.onchange = () => this.loadReactantParticles();
+                },
+
+                loadReactantParticles() {
+                    const id1 = document.getElementById("forge-node-1").value;
+                    const id2 = document.getElementById("forge-node-2").value;
+
+                    this.particles = [];
+                    const words = new Set();
+                    const parseText = (id) => {
+                        const mem = MnemOSState.memories.find(
+                            (m) => m.id === id,
+                        );
+                        if (!mem) return;
+                        mem.content.split(/\s+/).forEach((word) => {
+                            const clean = word
+                                .toLowerCase()
+                                .replace(/[^a-zA-Z]/g, "");
+                            if (clean.length > 3 && !STOP_WORDS.has(clean)) {
+                                words.add(
+                                    clean.charAt(0).toUpperCase() +
+                                        clean.slice(1),
+                                );
+                            }
+                        });
+                    };
+
+                    parseText(id1);
+                    parseText(id2);
+
+                    if (words.size === 0) {
+                        document.getElementById("forge-status").textContent =
+                            "REACTOR RECEPTACLES VACANT";
+                        return;
+                    }
+
+                    document.getElementById("forge-status").textContent =
+                        "REACTOR LOADED. SORT ACTIVE CORE TERMS.";
+
+                    // Instantiate physical word particles
+                    let idx = 0;
+                    words.forEach((w) => {
+                        const angle = (idx / words.size) * Math.PI * 2;
+                        const dist = 90 + Math.random() * 40;
+                        const cx = this.canvas.width / 2;
+                        const cy = this.canvas.height / 2;
+
+                        this.ctx.font = "10px monospace";
+                        const textWidth = this.ctx.measureText(w).width;
+
+                        this.particles.push({
+                            text: w,
+                            x: cx + Math.cos(angle) * dist,
+                            y: cy + Math.sin(angle) * dist,
+                            vx: (Math.random() - 0.5) * 2,
+                            vy: (Math.random() - 0.5) * 2,
+                            width: textWidth + 12,
+                            height: 18,
+                            core: false,
+                        });
+                        idx++;
+                    });
+                },
+
+                runPhysicsCycle() {
+                    const loop = () => {
+                        this.updatePhysics();
+                        this.renderCanvas();
+                        requestAnimationFrame(loop);
+                    };
+                    loop();
+                },
+
+                updatePhysics() {
+                    const cx = this.canvas.width / 2;
+                    const cy = this.canvas.height / 2;
+                    const gravityStrength = 0.04;
+                    const coreRadius = 70;
+
+                    if (this.mouse.active && this.mouse.grabbed) {
+                        const p = this.mouse.grabbed;
+                        p.x += (this.mouse.x - p.x) * 0.3;
+                        p.y += (this.mouse.y - p.y) * 0.3;
+                        p.vx = 0;
+                        p.vy = 0;
+                    }
+
+                    this.particles.forEach((p) => {
+                        if (this.mouse.grabbed === p) return;
+
+                        // Pull towards core gravity point
+                        const dx = cx - p.x;
+                        const dy = cy - p.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist > 10) {
+                            p.vx += (dx / dist) * gravityStrength;
+                            p.vy += (dy / dist) * gravityStrength;
+                        }
+
+                        // Physics friction dampening
+                        p.vx *= 0.94;
+                        p.vy *= 0.94;
+
+                        p.x += p.vx;
+                        p.y += p.vy;
+
+                        // Collide with boundary walls
+                        if (p.x - p.width / 2 < 0) {
+                            p.x = p.width / 2;
+                            p.vx *= -0.5;
+                        }
+                        if (p.x + p.width / 2 > this.canvas.width) {
+                            p.x = this.canvas.width - p.width / 2;
+                            p.vx *= -0.5;
+                        }
+                        if (p.y - p.height / 2 < 0) {
+                            p.y = p.height / 2;
+                            p.vy *= -0.5;
+                        }
+                        if (p.y + p.height / 2 > this.canvas.height) {
+                            p.y = this.canvas.height - p.height / 2;
+                            p.vy *= -0.5;
+                        }
+
+                        // Sort if inside inner circular core
+                        const activeDist = Math.sqrt(
+                            (cx - p.x) ** 2 + (cy - p.y) ** 2,
+                        );
+                        p.core = activeDist <= coreRadius;
+                    });
+
+                    // Mutual particle collision push
+                    for (let i = 0; i < this.particles.length; i++) {
+                        for (let j = i + 1; j < this.particles.length; j++) {
+                            const p1 = this.particles[i];
+                            const p2 = this.particles[j];
+                            const dx = p2.x - p1.x;
+                            const dy = p2.y - p1.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            const minDist = (p1.width + p2.width) / 2.5;
+                            if (dist < minDist && dist > 1) {
+                                const force = (minDist - dist) * 0.08;
+                                const sx = (dx / dist) * force;
+                                const sy = (dy / dist) * force;
+
+                                if (p1 !== this.mouse.grabbed) {
+                                    p1.x -= sx;
+                                    p1.y -= sy;
+                                }
+                                if (p2 !== this.mouse.grabbed) {
+                                    p2.x += sx;
+                                    p2.y += sy;
+                                }
+                            }
+                        }
+                    }
+                },
+
+                renderCanvas() {
+                    this.ctx.clearRect(
+                        0,
+                        0,
+                        this.canvas.width,
+                        this.canvas.height,
+                    );
+                    const cx = this.canvas.width / 2;
+                    const cy = this.canvas.height / 2;
+                    const coreRadius = 70;
+
+                    // Draw central gravity well circular core
+                    this.ctx.beginPath();
+                    this.ctx.arc(cx, cy, coreRadius, 0, Math.PI * 2);
+                    this.ctx.fillStyle =
+                        document.documentElement.classList.contains("dark")
+                            ? "rgba(16, 185, 129, 0.04)"
+                            : "rgba(16, 185, 129, 0.06)";
+                    this.ctx.fill();
+                    this.ctx.strokeStyle = "rgba(16, 185, 129, 0.3)";
+                    this.ctx.setLineDash([4, 4]);
+                    this.ctx.lineWidth = 1.5;
+                    this.ctx.stroke();
+                    this.ctx.setLineDash([]);
+
+                    // Core label
+                    this.ctx.fillStyle = "rgba(16, 185, 129, 0.7)";
+                    this.ctx.font = "7px JetBrains Mono";
+                    this.ctx.textAlign = "center";
+                    this.ctx.fillText("REACTION ZONE", cx, cy - 5);
+
+                    // Render word particles
+                    this.ctx.font = "9px JetBrains Mono";
+                    this.ctx.textBaseline = "middle";
+                    this.particles.forEach((p) => {
+                        const x = p.x - p.width / 2;
+                        const y = p.y - p.height / 2;
+
+                        // Tag background box
+                        this.ctx.beginPath();
+                        this.ctx.roundRect(x, y, p.width, p.height, 4);
+
+                        if (p.core) {
+                            this.ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
+                            this.ctx.strokeStyle = "#10b981";
+                        } else {
+                            this.ctx.fillStyle =
+                                document.documentElement.classList.contains(
+                                    "dark",
+                                )
+                                    ? "rgba(39, 39, 42, 0.7)"
+                                    : "rgba(212, 212, 216, 0.6)";
+                            this.ctx.strokeStyle =
+                                document.documentElement.classList.contains(
+                                    "dark",
+                                )
+                                    ? "#3f3f46"
+                                    : "#a1a1aa";
+                        }
+
+                        this.ctx.fill();
+                        this.ctx.lineWidth = 1;
+                        this.ctx.stroke();
+
+                        // Word label
+                        this.ctx.fillStyle = p.core
+                            ? "#10b981"
+                            : document.documentElement.classList.contains(
+                                    "dark",
+                                )
+                              ? "#d4d4d8"
+                              : "#3f3f46";
+                        this.ctx.textAlign = "center";
+                        this.ctx.fillText(p.text, p.x, p.y);
+                    });
+                },
+
+                fuseAndExecute(callback) {
+                    if (this.fusing) return;
+                    this.fusing = true;
+
+                    const activeCoreWords = this.particles
+                        .filter((p) => p.core)
+                        .map((p) => p.text.toLowerCase());
+                    if (activeCoreWords.length === 0) {
+                        UI.showToast(
+                            "Reaction core empty. Sort matching words inside the neon circle.",
+                            "error",
+                        );
+                        this.fusing = false;
+                        return;
+                    }
+
+                    document.getElementById("forge-status").textContent =
+                        "SYNTHESIZING MATRIX CORE...";
+                    Synthesizer.playCharge();
+
+                    // Compress words particles sweep animation
+                    let frameCount = 0;
+                    const compressLoop = () => {
+                        this.ctx.fillStyle = "rgba(9, 9, 11, 0.25)";
+                        this.ctx.fillRect(
+                            0,
+                            0,
+                            this.canvas.width,
+                            this.canvas.height,
+                        );
+
+                        let finished = true;
+                        this.particles.forEach((p) => {
+                            const dx = this.canvas.width / 2 - p.x;
+                            const dy = this.canvas.height / 2 - p.y;
+                            const d = Math.sqrt(dx * dx + dy * dy);
+                            if (d > 4) {
+                                finished = false;
+                                p.x += dx * 0.15;
+                                p.y += dy * 0.15;
+                            }
+                        });
+
+                        frameCount++;
+                        if (!finished && frameCount < 60) {
+                            requestAnimationFrame(compressLoop);
+                        } else {
+                            Synthesizer.playExplode();
+                            this.particles = [];
+                            this.fusing = false;
+                            document.getElementById(
+                                "forge-status",
+                            ).textContent = "REACTOR RECEPTACLES VACANT";
+
+                            // Execute content amalgamation
+                            this.executeActualSynthesis(activeCoreWords);
+                            callback();
+                        }
+                    };
+                    compressLoop();
+                },
+
+                executeActualSynthesis(activeCoreWords) {
+                    const id1 = document.getElementById("forge-node-1").value;
+                    const id2 = document.getElementById("forge-node-2").value;
+
+                    const m1 = MnemOSState.memories.find((m) => m.id === id1);
+                    const m2 = MnemOSState.memories.find((m) => m.id === id2);
+
+                    if (!m1 || !m2) return;
+
+                    // Synthesis matching sentence structure algorithm
+                    const combinedSentences = [];
+                    const extractMatching = (content) => {
+                        content.split(/[.!?]+/).forEach((sentence) => {
+                            const trimmed = sentence.trim();
+                            if (trimmed.length === 0) return;
+
+                            const words = trimmed.toLowerCase().split(/\s+/);
+                            const matchCount = words.filter((w) =>
+                                activeCoreWords.includes(w),
+                            ).length;
+                            if (matchCount > 0) {
+                                combinedSentences.push(trimmed + ".");
+                            }
+                        });
+                    };
+
+                    extractMatching(m1.content);
+                    extractMatching(m2.content);
+
+                    // Collect task lists from parent reactant elements
+                    const tasks = [];
+                    const extractTasks = (content) => {
+                        content.split("\n").forEach((line) => {
+                            if (/-\s*\[\s*[xX\s-]\s*\]/.test(line)) {
+                                tasks.push(line.trim());
+                            }
+                        });
+                    };
+                    extractTasks(m1.content);
+                    extractTasks(m2.content);
+
+                    // Assemble pristine fusion document
+                    const coreHeader = `[FUSION REGISTER-${Math.random().toString(36).substring(2, 6).toUpperCase()}]\n`;
+                    const summaryBody =
+                        combinedSentences.length > 0
+                            ? combinedSentences.join("\n\n")
+                            : `Crystallized concept summary generated from reactor indices [${m1.id.substring(5, 9)}] and [${m2.id.substring(5, 9)}] with core descriptors: ${activeCoreWords.join(", ")}.`;
+
+                    const tasksBody =
+                        tasks.length > 0
+                            ? `\n\nConsolidated Action Tasks:\n` +
+                              tasks.join("\n")
+                            : "";
+
+                    const mergedContent = `${coreHeader}${summaryBody}${tasksBody}`;
+
+                    // Flush source reactants
+                    MnemOSState.deleteMemory(id1);
+                    MnemOSState.deleteMemory(id2);
+
+                    // Create stabilized compound note
+                    MnemOSState.createMemory(mergedContent);
+
+                    // Reset selection handles
+                    document.getElementById("forge-node-1").value = "";
+                    document.getElementById("forge-node-2").value = "";
+                },
+            };
+
+            const RecallDecryptor = {
+                activeMemoryId: null,
+                puzzleTargetWords: [],
+                sequencedAnswers: [],
+                originalText: "",
+
+                initiateStabilization(id) {
+                    const mem = MnemOSState.memories.find((m) => m.id === id);
+                    if (!mem) return;
+
+                    this.activeMemoryId = id;
+                    this.originalText = mem.content;
+                    this.puzzleTargetWords = [];
+                    this.sequencedAnswers = [];
+
+                    // Filter nouns or long terms from text to configure as puzzle nodes
+                    const candidateWords = mem.content
+                        .split(/\s+/)
+                        .map((w) => w.replace(/[^a-zA-Z]/g, ""))
+                        .filter(
+                            (w) =>
+                                w.length > 4 &&
+                                !STOP_WORDS.has(w.toLowerCase()),
+                        );
+
+                    // If text is short, grab simple strings
+                    const distinctWords = Array.from(
+                        new Set(candidateWords),
+                    ).slice(0, 3);
+
+                    if (distinctWords.length === 0) {
+                        // Fallback targets
+                        distinctWords.push("Memory", "Vault");
+                    }
+
+                    this.puzzleTargetWords = distinctWords;
+
+                    // Prepare interactive text
+                    let puzzleText = mem.content;
+                    distinctWords.forEach((word, idx) => {
+                        const regex = new RegExp(`\\b${word}\\b`, "g");
+                        puzzleText = puzzleText.replace(
+                            regex,
+                            `[ PUZZLE SLOT #${idx + 1} ]`,
+                        );
+                    });
+
+                    document.getElementById("decrypt-puzzle-text").textContent =
+                        puzzleText;
+
+                    // Render puzzle candidate buttons randomized
+                    const bankContainer = document.getElementById(
+                        "decrypt-candidates-container",
+                    );
+                    bankContainer.innerHTML = "";
+
+                    const shuffled = [...distinctWords].sort(
+                        () => Math.random() - 0.5,
+                    );
+                    shuffled.forEach((word) => {
+                        const btn = document.createElement("button");
+                        btn.className =
+                            "px-2.5 py-1 text-[10px] rounded bg-purple-500/10 hover:bg-purple-500/35 border border-purple-500/30 text-purple-400 font-bold transition-all";
+                        btn.textContent = word;
+                        btn.onclick = () => {
+                            this.sequencedAnswers.push(word);
+                            btn.disabled = true;
+                            btn.className =
+                                "px-2.5 py-1 text-[10px] rounded bg-sys-border text-sys-textMuted border border-sys-border cursor-not-allowed";
+
+                            // Populate matching slot visual representation
+                            const slotIndex = this.sequencedAnswers.length;
+                            puzzleText = puzzleText.replace(
+                                `[ PUZZLE SLOT #${slotIndex} ]`,
+                                `[ ${word} ]`,
+                            );
+                            document.getElementById(
+                                "decrypt-puzzle-text",
+                            ).textContent = puzzleText;
+                        };
+                        bankContainer.appendChild(btn);
+                    });
+
+                    UI.openWindow("win-decryptor");
+                },
+
+                validateRecall() {
+                    let success = true;
+                    if (
+                        this.sequencedAnswers.length !==
+                        this.puzzleTargetWords.length
+                    ) {
+                        success = false;
+                    } else {
+                        for (
+                            let i = 0;
+                            i < this.puzzleTargetWords.length;
+                            i++
+                        ) {
+                            if (
+                                this.puzzleTargetWords[i] !==
+                                this.sequencedAnswers[i]
+                            ) {
+                                success = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (success) {
+                        // Reset entropic decay metrics
+                        const mem = MnemOSState.memories.find(
+                            (m) => m.id === this.activeMemoryId,
+                        );
+                        if (mem) {
+                            mem.timestamp = Date.now();
+                            MnemOSState.persist();
+                        }
+                        Synthesizer.playChime();
+                        UI.closeWindow("win-decryptor");
+                        UI.renderAll();
+                        UI.showToast(
+                            "Observation wave collapse successful. Node register stabilized.",
+                            "success",
+                        );
+                    } else {
+                        // Visual error alert
+                        const card = document.getElementById(
+                            "decrypt-puzzle-text",
+                        );
+                        card.classList.add("text-red-500", "animate-shake");
+                        Synthesizer.playExplode();
+                        setTimeout(() => {
+                            card.classList.remove(
+                                "text-red-500",
+                                "animate-shake",
+                            );
+                            this.initiateStabilization(this.activeMemoryId);
+                        }, 1000);
+                        UI.showToast(
+                            "Stabilization sequence mismatched. Realignment parameters shifted.",
+                            "error",
+                        );
+                    }
+                },
+            };
+
+            const UI = {
+                init() {
+                    this.initDraggableWindows();
+                    this.initThemeController();
+                    this.bindEvents();
+                    this.startClock();
+                    this.renderAll();
+
+                    this.openWindow("win-ingest");
+                    this.openWindow("win-vault");
+
+                    LexicalForge.init();
+                    this.repositionWindowsViewport();
+                },
+
+                initThemeController() {
+                    const isDark =
+                        localStorage.getItem("mnemos_dark_theme") !== "false";
+                    if (isDark) {
+                        document.documentElement.classList.add("dark");
+                    } else {
+                        document.documentElement.classList.remove("dark");
+                    }
+
+                    document
+                        .getElementById("theme-toggle-btn")
+                        .addEventListener("click", () => {
+                            const currentlyDark =
+                                document.documentElement.classList.contains(
+                                    "dark",
+                                );
+                            if (currentlyDark) {
+                                document.documentElement.classList.remove(
+                                    "dark",
+                                );
+                                localStorage.setItem(
+                                    "mnemos_dark_theme",
+                                    "false",
+                                );
+                            } else {
+                                document.documentElement.classList.add("dark");
+                                localStorage.setItem(
+                                    "mnemos_dark_theme",
+                                    "true",
+                                );
+                            }
+                        });
+                },
+
+                initDraggableWindows() {
+                    const windows = document.querySelectorAll(".sys-window");
+
+                    windows.forEach((win) => {
+                        const header = win.querySelector(".cursor-move");
+                        let isDragging = false;
+                        let startX, startY, initialLeft, initialTop;
+
+                        win.addEventListener("mousedown", () => {
+                            this.windowFocused(win.id);
+                        });
+
+                        if (header) {
+                            header.addEventListener("dblclick", () => {
+                                this.maximizeWindow(win.id);
+                            });
+
+                            header.addEventListener("mousedown", (e) => {
+                                if (win.classList.contains("is-maximized"))
+                                    return;
+                                isDragging = true;
+                                this.windowFocused(win.id);
+
+                                startX = e.clientX;
+                                startY = e.clientY;
+                                initialLeft = win.offsetLeft;
+                                initialTop = win.offsetTop;
+
+                                document.addEventListener(
+                                    "mousemove",
+                                    onMouseMove,
+                                );
+                                document.addEventListener("mouseup", onMouseUp);
+                                e.preventDefault();
+                            });
+                        }
+
+                        const onMouseMove = (e) => {
+                            if (!isDragging) return;
+                            const deltaX = e.clientX - startX;
+                            const deltaY = e.clientY - startY;
+
+                            let newLeft = initialLeft + deltaX;
+                            let newTop = Math.max(36, initialTop + deltaY);
+
+                            win.style.left = `${newLeft}px`;
+                            win.style.top = `${newTop}px`;
+                        };
+
+                        const onMouseUp = () => {
+                            isDragging = false;
+                            document.removeEventListener(
+                                "mousemove",
+                                onMouseMove,
+                            );
+                            document.removeEventListener("mouseup", onMouseUp);
+                        };
+
+                        if (header) {
+                            header.addEventListener("touchstart", (e) => {
+                                if (win.classList.contains("is-maximized"))
+                                    return;
+                                isDragging = true;
+                                this.windowFocused(win.id);
+
+                                const touch = e.touches[0];
+                                startX = touch.clientX;
+                                startY = touch.clientY;
+                                initialLeft = win.offsetLeft;
+                                initialTop = win.offsetTop;
+
+                                document.addEventListener(
+                                    "touchmove",
+                                    onTouchMove,
+                                    { passive: false },
+                                );
+                                document.addEventListener(
+                                    "touchend",
+                                    onTouchEnd,
+                                );
+                            });
+                        }
+
+                        const onTouchMove = (e) => {
+                            if (!isDragging) return;
+                            const touch = e.touches[0];
+                            const deltaX = touch.clientX - startX;
+                            const deltaY = touch.clientY - startY;
+
+                            let newLeft = initialLeft + deltaX;
+                            let newTop = Math.max(36, initialTop + deltaY);
+
+                            win.style.left = `${newLeft}px`;
+                            win.style.top = `${newTop}px`;
+                            e.preventDefault();
+                        };
+
+                        const onTouchEnd = () => {
+                            isDragging = false;
+                            document.removeEventListener(
+                                "touchmove",
+                                onTouchMove,
+                            );
+                            document.removeEventListener(
+                                "touchend",
+                                onTouchEnd,
+                            );
+                        };
+                    });
+                },
+
+                repositionWindowsViewport() {
+                    const windows = document.querySelectorAll(".sys-window");
+                    windows.forEach((win) => {
+                        const rect = win.getBoundingClientRect();
+                        const winWidth = rect.width || 360;
+                        const winHeight = rect.height || 360;
+
+                        if (win.offsetLeft + winWidth > window.innerWidth) {
+                            win.style.left = `${Math.max(10, window.innerWidth - winWidth - 30)}px`;
+                        }
+                        if (win.offsetTop + winHeight > window.innerHeight) {
+                            win.style.top = `${Math.max(40, window.innerHeight - winHeight - 90)}px`;
+                        }
+                    });
+                },
+
+                bindEvents() {
+                    const captureInput =
+                        document.getElementById("capture-input");
+                    captureInput.addEventListener("input", () =>
+                        this.handleCaptureInput(),
+                    );
+                    captureInput.addEventListener("keydown", (e) => {
+                        if (e.key === "Enter" && e.ctrlKey) {
+                            e.preventDefault();
+                            this.commitMemory();
+                        }
+                    });
+                    document
+                        .getElementById("commit-btn")
+                        .addEventListener("click", () => this.commitMemory());
+
+                    document
+                        .getElementById("nav-all")
+                        .addEventListener("click", () => this.setFilter("all"));
+                    document
+                        .getElementById("nav-pinned")
+                        .addEventListener("click", () =>
+                            this.setFilter("pinned"),
+                        );
+                    document
+                        .getElementById("nav-tasks")
+                        .addEventListener("click", () =>
+                            this.setFilter("tasks"),
+                        );
+
+                    const searchField = document.getElementById("search-input");
+                    const clearSearchBtn =
+                        document.getElementById("clear-search-btn");
+
+                    searchField.addEventListener("input", (e) => {
+                        MnemOSState.searchQuery = e.target.value;
+                        if (e.target.value) {
+                            clearSearchBtn.classList.remove("hidden");
+                        } else {
+                            clearSearchBtn.classList.add("hidden");
+                        }
+                        this.renderTimeline();
+                    });
+
+                    clearSearchBtn.addEventListener("click", () => {
+                        searchField.value = "";
+                        MnemOSState.searchQuery = "";
+                        clearSearchBtn.classList.add("hidden");
+                        this.renderTimeline();
+                    });
+
+                    document
+                        .getElementById("timer-toggle")
+                        .addEventListener("click", () =>
+                            this.toggleFocusTimer(),
+                        );
+                    document
+                        .getElementById("timer-reset")
+                        .addEventListener("click", () =>
+                            this.resetFocusTimer(),
+                        );
+
+                    // Smelter execute trigger
+                    document
+                        .getElementById("forge-execute")
+                        .addEventListener("click", () => {
+                            LexicalForge.fuseAndExecute(() => {
+                                this.renderAll();
+                                this.showToast(
+                                    "Crystallization fusion synthesis complete.",
+                                    "success",
+                                );
+                            });
+                        });
+
+                    // Validation stabilizer binding
+                    document
+                        .getElementById("decrypt-submit-btn")
+                        .addEventListener("click", () => {
+                            RecallDecryptor.validateRecall();
+                        });
+
+                    window.addEventListener("keydown", (e) => {
+                        if (
+                            e.key === "/" &&
+                            document.activeElement !== captureInput &&
+                            document.activeElement !== searchField &&
+                            document.activeElement !==
+                                document.getElementById("palette-search")
+                        ) {
+                            e.preventDefault();
+                            this.toggleCommandPalette(true);
+                        }
+                        if (e.key === "Escape") {
+                            this.toggleCommandPalette(false);
+                            this.closeDesktopDialog();
+                        }
+                    });
+
+                    window.addEventListener("resize", () => {
+                        this.repositionWindowsViewport();
+                    });
+
+                    document
+                        .getElementById("palette-search")
+                        .addEventListener("input", () =>
+                            this.renderPaletteOptions(),
+                        );
+                    document
+                        .getElementById("palette-search")
+                        .addEventListener("keydown", (e) =>
+                            this.handlePaletteKeyNav(e),
+                        );
+                },
+
+                startClock() {
+                    setInterval(() => {
+                        const now = new Date();
+                        document.getElementById("system-clock").textContent =
+                            now.toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                second: "2-digit",
+                            });
+                    }, 1000);
+                },
+
+                windowFocused(windowId) {
+                    MnemOSState.topZIndex += 1;
+                    document.getElementById(windowId).style.zIndex =
+                        MnemOSState.topZIndex;
+                },
+
+                openWindow(windowId) {
+                    const win = document.getElementById(windowId);
+                    win.style.display = "flex";
+                    win.classList.remove("is-minimized");
+                    this.windowFocused(windowId);
+
+                    const indicator = document.getElementById(
+                        `indicator-${windowId}`,
+                    );
+                    if (indicator) {
+                        indicator.classList.remove("hidden");
+                    }
+
+                    this.repositionWindowsViewport();
+                },
+
+                closeWindow(windowId) {
+                    const win = document.getElementById(windowId);
+                    win.style.display = "none";
+
+                    const indicator = document.getElementById(
+                        `indicator-${windowId}`,
+                    );
+                    if (indicator) {
+                        indicator.classList.add("hidden");
+                    }
+                },
+
+                minimizeWindow(windowId) {
+                    const win = document.getElementById(windowId);
+                    win.classList.add("is-minimized");
+                },
+
+                maximizeWindow(windowId) {
+                    const win = document.getElementById(windowId);
+                    win.classList.toggle("is-maximized");
+                },
+
+                toggleWindow(windowId) {
+                    const win = document.getElementById(windowId);
+                    if (
+                        win.style.display === "none" ||
+                        win.classList.contains("is-minimized")
+                    ) {
+                        this.openWindow(windowId);
+                    } else {
+                        this.minimizeWindow(windowId);
+                    }
+                },
+
+                simulateMemoryDecay() {
+                    if (MnemOSState.memories.length === 0) {
+                        this.showToast(
+                            "No active memories to decay. Ingest some thoughts first.",
+                            "error",
+                        );
+                        return;
+                    }
+                    MnemOSState.memories.forEach((mem, index) => {
+                        // Artificially offset timestamp to trigger visual entropic states
+                        if (index === 0) {
+                            mem.timestamp =
+                                Date.now() - 2 * 24 * 60 * 60 * 1000; // 2 days (Mild Decay)
+                        } else if (index === 1) {
+                            mem.timestamp =
+                                Date.now() - 5 * 24 * 60 * 60 * 1000; // 5 days (Severe Decay)
+                        } else {
+                            mem.timestamp =
+                                Date.now() - 10 * 24 * 60 * 60 * 1000; // 10 days (Forgotten Node)
+                        }
+                    });
+                    MnemOSState.persist();
+                    this.renderAll();
+                    this.showToast(
+                        "Entropic timelines scrambled. Nodes shifted to quantum superposition.",
+                        "info",
+                    );
+                },
+
+                handleCaptureInput() {
+                    const input = document.getElementById("capture-input");
+                    const badge = document.getElementById("detect-badge");
+                    const text = input.value;
+
+                    if (!text.trim()) {
+                        badge.textContent = "Note";
+                        badge.className =
+                            "text-[9px] mono-font px-1.5 py-0.5 rounded bg-sys-border border border-sys-border text-sys-textMuted";
+                        return;
+                    }
+
+                    const type = MnemOSState.detectType(text);
+                    let classes =
+                        "text-[9px] mono-font px-1.5 py-0.5 rounded border uppercase ";
+
+                    switch (type) {
+                        case "task":
+                            badge.textContent = "Task Node Detected";
+                            classes +=
+                                "bg-cyan-950/20 border-cyan-500/30 text-cyan-500";
+                            break;
+                        case "snippet":
+                            badge.textContent = "Code Block Detected";
+                            classes +=
+                                "bg-amber-950/20 border-amber-500/30 text-amber-500";
+                            break;
+                        case "link":
+                            badge.textContent = "Endpoint URL Detected";
+                            classes +=
+                                "bg-emerald-950/20 border-emerald-500/30 text-emerald-500";
+                            break;
+                        default:
+                            badge.textContent = "Memory Note";
+                            classes +=
+                                "bg-sys-border border-sys-border text-sys-textActive";
+                    }
+                    badge.className = classes;
+                },
+
+                commitMemory() {
+                    const input = document.getElementById("capture-input");
+                    const text = input.value;
+                    if (!text.trim()) return;
+
+                    const item = MnemOSState.createMemory(text);
+                    if (item) {
+                        input.value = "";
+                        this.handleCaptureInput();
+                        this.showToast(
+                            `Node committed: register [${item.id.substring(5, 9)}] preserved.`,
+                            "success",
+                        );
+                        this.renderAll();
+
+                        this.openWindow("win-vault");
+                        const scrollArea =
+                            document.getElementById("timeline-scroll");
+                        scrollArea.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                },
+
+                setFilter(filter) {
+                    MnemOSState.activeFilter = filter;
+
+                    ["nav-all", "nav-pinned", "nav-tasks"].forEach((id) => {
+                        const btn = document.getElementById(id);
+                        btn.classList.remove(
+                            "bg-sys-border/50",
+                            "text-sys-textActive",
+                        );
+                        btn.classList.add("text-sys-textMuted");
+                    });
+
+                    const activeBtn = document.getElementById(`nav-${filter}`);
+                    activeBtn.classList.add(
+                        "bg-sys-border/50",
+                        "text-sys-textActive",
+                    );
+                    activeBtn.classList.remove("text-sys-textMuted");
+
+                    this.renderTimeline();
+                },
+
+                getDecayLevel(timestamp) {
+                    const elapsedDays =
+                        (Date.now() - timestamp) / (1000 * 60 * 60 * 24);
+                    if (elapsedDays < 1)
+                        return {
+                            level: "decay-none",
+                            label: "Vault Register Fresh",
+                        };
+                    if (elapsedDays < 3)
+                        return {
+                            level: "decay-mild",
+                            label: "Mild Storage Decay",
+                        };
+                    if (elapsedDays < 7)
+                        return { level: "decay-heavy", label: "Severe Decay" };
+                    return {
+                        level: "decay-forgotten",
+                        label: "Purgeable Core Warning",
+                    };
+                },
+
+                renderAll() {
+                    QuantumSandbox.clearAll();
+                    this.renderTimeline();
+                    this.renderClusters();
+                    this.renderTelemetry();
+                    this.recalculateMemorySpace();
+                    LexicalForge.loadSelectors();
+                },
+
+                renderTimeline() {
+                    const container =
+                        document.getElementById("timeline-container");
+                    const pinnedGrid = document.getElementById("pinned-grid");
+                    const pinnedSection =
+                        document.getElementById("pinned-section");
+                    const emptyState = document.getElementById(
+                        "timeline-empty-state",
+                    );
+
+                    container.innerHTML = "";
+                    pinnedGrid.innerHTML = "";
+
+                    let filtered = [...MnemOSState.memories];
+
+                    if (MnemOSState.searchQuery.trim()) {
+                        const q = MnemOSState.searchQuery.toLowerCase();
+                        filtered = filtered.filter(
+                            (m) =>
+                                m.content.toLowerCase().includes(q) ||
+                                m.clusters.some((c) =>
+                                    c.toLowerCase().includes(q),
+                                ),
+                        );
+                    }
+
+                    if (MnemOSState.activeFilter === "pinned") {
+                        filtered = filtered.filter((m) => m.pinned);
+                    } else if (MnemOSState.activeFilter === "tasks") {
+                        filtered = filtered.filter((m) => m.type === "task");
+                    }
+
+                    if (filtered.length === 0) {
+                        emptyState.classList.remove("hidden");
+                        pinnedSection.classList.add("hidden");
+                        return;
+                    }
+                    emptyState.classList.add("hidden");
+
+                    const pinned = filtered.filter((m) => m.pinned);
+                    const standard = filtered.filter((m) => !m.pinned);
+
+                    if (
+                        pinned.length > 0 &&
+                        MnemOSState.activeFilter !== "pinned"
+                    ) {
+                        pinnedSection.classList.remove("hidden");
+                        pinned.forEach((item) => {
+                            pinnedGrid.appendChild(
+                                this.buildCardElement(item, true),
+                            );
+                        });
+                    } else {
+                        pinnedSection.classList.add("hidden");
+                    }
+
+                    const renderingList =
+                        MnemOSState.activeFilter === "pinned"
+                            ? pinned
+                            : standard;
+
+                    if (renderingList.length === 0 && pinned.length === 0) {
+                        emptyState.classList.remove("hidden");
+                    } else {
+                        renderingList.forEach((item) => {
+                            container.appendChild(
+                                this.buildCardElement(item, false),
+                            );
+                        });
+                    }
+                },
+
+                buildCardElement(item, isPinned = false) {
+                    const elapsed = this.getDecayLevel(item.timestamp);
+                    const dateString = new Date(
+                        item.timestamp,
+                    ).toLocaleString();
+
+                    const card = document.createElement("div");
+                    card.className = `bg-sys-surface border border-sys-border rounded-xl p-3.5 transition-all hover:border-sys-accent/40 relative group ${!isPinned ? elapsed.level : "border-amber-500/20"}`;
+
+                    let iconSvg = "";
+                    let typeStyles = "";
+
+                    switch (item.type) {
+                        case "task":
+                            iconSvg = `<svg class="w-3.5 h-3.5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>`;
+                            typeStyles = "border-cyan-500/20 bg-cyan-500/10";
+                            break;
+                        case "snippet":
+                            iconSvg = `<svg class="w-3.5 h-3.5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>`;
+                            typeStyles = "border-amber-500/20 bg-amber-500/10";
+                            break;
+                        case "link":
+                            iconSvg = `<svg class="w-3.5 h-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656"/></svg>`;
+                            typeStyles =
+                                "border-emerald-500/20 bg-emerald-500/10";
+                            break;
+                        default:
+                            iconSvg = `<svg class="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>`;
+                            typeStyles = "border-sys-border bg-sys-bg";
+                    }
+
+                    let contentMarkup = "";
+
+                    if (item.type === "snippet") {
+                        const cleanCode = item.content
+                            .replace(/```[a-zA-Z]*/g, "")
+                            .replace(/```/g, "")
+                            .trim();
+                        contentMarkup = `<pre class="mono-font text-[10px] bg-sys-bg p-2.5 rounded border border-sys-border overflow-x-auto text-sys-textActive/80 mt-1.5 select-text"><code>${this.escapeHTML(cleanCode)}</code></pre>`;
+                    } else if (item.type === "task") {
+                        const displayTaskText = item.content
+                            .replace(/^(\s*-\s*\[\s*[xX\s-]\s*\])\s*/, "")
+                            .replace(/^(todo:|done:)\s*/i, "");
+                        contentMarkup = `
+                        <div class="flex items-start space-x-2.5 mt-1">
+                            <input
+                                type="checkbox"
+                                ${item.completed ? "checked" : ""}
+                                class="w-4 h-4 mt-0.5 rounded border-sys-border bg-sys-bg text-sys-accent cursor-pointer accent-sys-accent shrink-0"
+                                onchange="MnemOSState.toggleTask('${item.id}'); UI.renderAll();"
+                            >
+                            <span class="text-xs leading-relaxed select-text ${item.completed ? "line-through text-sys-textMuted" : "text-sys-textActive"}" data-txt-node="${item.id}">${this.autoHyperlink(displayTaskText)}</span>
+                        </div>
+                    `;
+                    } else {
+                        contentMarkup = `<p class="text-xs leading-relaxed text-sys-textActive/90 mt-1 break-words select-text whitespace-pre-wrap" data-txt-node="${item.id}">${this.autoHyperlink(item.content)}</p>`;
+                    }
+
+                    card.innerHTML = `
+                    <div class="flex justify-between items-start mb-1.5 select-none">
+                        <div class="flex items-center space-x-2">
+                            <div class="p-1 rounded ${typeStyles}">${iconSvg}</div>
+                            <span class="mono-font text-[8px] text-sys-textMuted font-semibold tracking-wider uppercase">${elapsed.label}</span>
+                        </div>
+
+                        <div class="flex items-center space-x-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button class="p-0.5 rounded hover:bg-sys-border text-sys-textMuted hover:text-sys-textActive" title="Isolate focus" onclick="UI.isolateInFocusChamber('${item.id}')">
+                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </button>
+                            <button class="p-0.5 rounded hover:bg-sys-border text-sys-textMuted ${item.pinned ? "text-amber-500" : "hover:text-sys-textActive"}" title="Pin core" onclick="MnemOSState.togglePin('${item.id}'); UI.renderAll();">
+                                <svg class="w-3 h-3 ${item.pinned ? "fill-current" : ""}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                            </button>
+                            <button class="p-0.5 rounded hover:bg-sys-border text-sys-textMuted hover:text-red-500" title="Delete core" onclick="UI.deleteMemoryCard('${item.id}')">
+                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>${contentMarkup}</div>
+
+                    <div class="mt-2 pt-1.5 border-t border-sys-border/40 flex items-center justify-between gap-2 text-[8px] select-none">
+                        <div class="flex flex-wrap gap-1">
+                            ${item.clusters
+                                .map(
+                                    (c) => `
+                                <span class="px-1.5 py-0.5 rounded bg-sys-bg hover:text-sys-accent border border-sys-border/50 cursor-pointer transition-colors" onclick="UI.searchClusterTag('${c}')">#${c}</span>
+                            `,
+                                )
+                                .join("")}
+                        </div>
+                        <span class="mono-font text-sys-textMuted">${dateString}</span>
+                    </div>
+                `;
+
+                    // If unpinned and decaying, run Schrödinger's Superposition scrambler loop
+                    if (
+                        !isPinned &&
+                        (elapsed.level === "decay-heavy" ||
+                            elapsed.level === "decay-forgotten" ||
+                            elapsed.level === "decay-mild")
+                    ) {
+                        const textContainer = card.querySelector(
+                            `[data-txt-node="${item.id}"]`,
+                        );
+                        if (textContainer) {
+                            const cleanText =
+                                item.type === "task"
+                                    ? item.content.replace(
+                                          /^(\s*-\s*\[\s*[xX\s-]\s*\])\s*/,
+                                          "",
+                                      )
+                                    : item.content;
+                            QuantumSandbox.scramble(textContainer, cleanText);
+
+                            // Add real click restoration trigger
+                            card.addEventListener("click", (e) => {
+                                if (
+                                    e.target.tagName !== "INPUT" &&
+                                    e.target.tagName !== "A" &&
+                                    !e.target.closest("button")
+                                ) {
+                                    QuantumSandbox.collapse(textContainer);
+                                    setTimeout(() => {
+                                        RecallDecryptor.initiateStabilization(
+                                            item.id,
+                                        );
+                                    }, 400);
+                                }
+                            });
+                        }
+                    }
+
+                    return card;
+                },
+
+                escapeHTML(text) {
+                    return text
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;");
+                },
+
+                autoHyperlink(text) {
+                    const urlPattern = /(https?:\/\/[^\s]+)/g;
+                    return text.replace(urlPattern, (url) => {
+                        try {
+                            const domain = new URL(url).hostname;
+                            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-sys-accent hover:underline inline-flex items-center space-x-0.5 font-bold select-text break-all">
+                            <span>${domain}</span>
+                            <svg class="w-2.5 h-2.5 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6"/></svg>
+                        </a>`;
+                        } catch {
+                            return url;
+                        }
+                    });
+                },
+
+                renderClusters() {
+                    const container =
+                        document.getElementById("clusters-container");
+                    container.innerHTML = "";
+                    const clusters = MnemOSState.computeClusters();
+                    const sortedKeys = Object.keys(clusters).sort(
+                        (a, b) => clusters[b].length - clusters[a].length,
+                    );
+
+                    if (sortedKeys.length === 0) {
+                        container.innerHTML = `<span class="text-[10px] text-sys-textMuted italic">No automated cluster matrix generated. Ingest your first nodes to formulate matrix profiles.</span>`;
+                        return;
+                    }
+
+                    sortedKeys.forEach((key) => {
+                        const node = document.createElement("span");
+                        node.className =
+                            "px-2.5 py-1 bg-sys-bg hover:bg-sys-border border border-sys-border text-sys-textActive hover:text-sys-accent rounded-md text-[10px] cursor-pointer transition-all flex items-center space-x-1.5 select-none font-semibold shadow-sm";
+                        node.innerHTML = `
+                        <span>#${key}</span>
+                        <span class="text-[8px] bg-sys-border/50 px-1 rounded text-sys-textMuted">${clusters[key].length}</span>
+                    `;
+                        node.addEventListener("click", () =>
+                            this.searchClusterTag(key),
+                        );
+                        container.appendChild(node);
+                    });
+                },
+
+                searchClusterTag(tag) {
+                    const searchField = document.getElementById("search-input");
+                    searchField.value = tag;
+                    MnemOSState.searchQuery = tag;
+
+                    const clearSearchBtn =
+                        document.getElementById("clear-search-btn");
+                    if (clearSearchBtn) {
+                        clearSearchBtn.classList.remove("hidden");
+                    }
+
+                    this.openWindow("win-vault");
+                    this.renderTimeline();
+                    this.showToast(
+                        `Active register filters mapping hashtag: #${tag}`,
+                        "info",
+                    );
+                },
+
+                renderTelemetry() {
+                    const metrics = MnemOSState.getMetrics();
+
+                    document.getElementById("metric-retention").textContent =
+                        metrics.retention;
+                    document.getElementById("bar-retention").style.width =
+                        metrics.retention;
+
+                    document.getElementById("metric-tasks").textContent =
+                        metrics.tasks;
+                    document.getElementById("bar-tasks").style.width =
+                        `${Math.min(100, (metrics.tasks / 10) * 100)}%`;
+
+                    document.getElementById("metric-decayed").textContent =
+                        metrics.decayed;
+                    document.getElementById("bar-decayed").style.width =
+                        `${Math.min(100, (metrics.decayed / 10) * 100)}%`;
+
+                    document.getElementById("metric-clusters").textContent =
+                        metrics.clusters;
+                    document.getElementById("bar-clusters").style.width =
+                        `${Math.min(100, (metrics.clusters / 10) * 100)}%`;
+                },
+
+                recalculateMemorySpace() {
+                    const serialized = JSON.stringify(MnemOSState.memories);
+                    const kbSize = (serialized.length * 2) / 1024;
+
+                    const memPoolUsageEl =
+                        document.getElementById("mem-pool-usage");
+                    if (memPoolUsageEl) {
+                        memPoolUsageEl.textContent = `${kbSize.toFixed(2)} KB`;
+                    }
+
+                    const indexCountEl = document.getElementById("index-count");
+                    if (indexCountEl) {
+                        indexCountEl.textContent = MnemOSState.memories.length;
+                    }
+                },
+
+                isolateInFocusChamber(id) {
+                    this.openWindow("win-focus");
+                    this.setFocusTarget(id);
+                },
+
+                setFocusTarget(id) {
+                    const item = MnemOSState.memories.find((m) => m.id === id);
+                    if (!item) return;
+
+                    MnemOSState.focusedItem = item;
+                    document.getElementById("focus-card-title").textContent =
+                        `${item.type.toUpperCase()} [${item.id.substring(5, 9)}]`;
+
+                    if (item.type === "snippet") {
+                        const cleanCode = item.content
+                            .replace(/```[a-zA-Z]*/g, "")
+                            .replace(/```/g, "")
+                            .trim();
+                        document.getElementById("focus-card-body").innerHTML =
+                            `<pre class="mono-font text-[10px] bg-sys-bg p-2 rounded border border-sys-border overflow-x-auto text-sys-textActive/90 max-h-24"><code>${this.escapeHTML(cleanCode)}</code></pre>`;
+                    } else {
+                        document.getElementById("focus-card-body").textContent =
+                            item.content;
+                    }
+
+                    const actionArea =
+                        document.getElementById("focus-action-btns");
+                    actionArea.innerHTML = "";
+
+                    if (item.type === "task") {
+                        const resolveBtn = document.createElement("button");
+                        resolveBtn.className =
+                            "px-3 py-1 bg-sys-accent text-sys-bg font-bold text-[9px] rounded transition-all hover:opacity-90";
+                        resolveBtn.textContent = item.completed
+                            ? "Mark Unresolved"
+                            : "Resolve Task State";
+                        resolveBtn.onclick = () => {
+                            MnemOSState.toggleTask(item.id);
+                            this.showToast(
+                                "Task checklist metrics logged.",
+                                "success",
+                            );
+                            this.setFocusTarget(item.id);
+                            this.renderAll();
+                        };
+                        actionArea.appendChild(resolveBtn);
+                    }
+
+                    this.renderFocusQueue();
+                },
+
+                renderFocusQueue() {
+                    const queue = document.getElementById("focus-queue");
+                    queue.innerHTML = "";
+                    const actionable = MnemOSState.memories.filter(
+                        (m) => m.type === "task" && !m.completed,
+                    );
+
+                    if (actionable.length === 0) {
+                        queue.innerHTML = `<span class="text-[9px] text-sys-textMuted italic select-none">No active actionable checklists.</span>`;
+                        return;
+                    }
+
+                    actionable.forEach((item) => {
+                        const isCurrent =
+                            MnemOSState.focusedItem &&
+                            MnemOSState.focusedItem.id === item.id;
+                        const itemDiv = document.createElement("div");
+                        itemDiv.className = `p-1 px-2 rounded border text-[10px] cursor-pointer transition-colors flex justify-between items-center ${isCurrent ? "bg-purple-950/20 border-purple-500 text-sys-textActive" : "bg-sys-bg border-sys-border text-sys-textMuted hover:text-sys-textActive hover:border-sys-border"}`;
+
+                        const text =
+                            item.content.length > 30
+                                ? item.content.substring(0, 30) + "..."
+                                : item.content;
+                        itemDiv.innerHTML = `
+                        <span class="truncate">${this.escapeHTML(text)}</span>
+                        <span class="text-[8px] mono-font opacity-65 font-bold shrink-0 ml-1">#${item.id.substring(5, 9)}</span>
+                    `;
+                        itemDiv.addEventListener("click", () =>
+                            this.setFocusTarget(item.id),
+                        );
+                        queue.appendChild(itemDiv);
+                    });
+                },
+
+                toggleFocusTimer() {
+                    if (MnemOSState.focusTimerRunning) {
+                        this.stopFocusTimer();
+                    } else {
+                        this.startFocusTimer();
+                    }
+                },
+
+                startFocusTimer() {
+                    MnemOSState.focusTimerRunning = true;
+                    const toggle = document.getElementById("timer-toggle");
+                    toggle.textContent = "Pause";
+                    toggle.className =
+                        "px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-sys-surface rounded-full font-bold text-xs transition-colors w-20";
+
+                    MnemOSState.focusTimer = setInterval(() => {
+                        MnemOSState.focusTimerSecondsLeft--;
+                        this.updateTimerDisplay();
+
+                        if (MnemOSState.focusTimerSecondsLeft <= 0) {
+                            this.stopFocusTimer();
+                            this.showToast(
+                                "Focus cycle completely processed! Clear your cache with a short break.",
+                                "success",
+                            );
+                            MnemOSState.focusTimerSecondsLeft = 25 * 60;
+                            this.updateTimerDisplay();
+                        }
+                    }, 1000);
+                },
+
+                stopFocusTimer() {
+                    MnemOSState.focusTimerRunning = false;
+                    const toggle = document.getElementById("timer-toggle");
+                    toggle.textContent = "Start";
+                    toggle.className =
+                        "px-4 py-1.5 bg-purple-600 hover:bg-purple-500 text-sys-surface rounded-full font-bold text-xs transition-colors w-20";
+                    clearInterval(MnemOSState.focusTimer);
+                },
+
+                resetFocusTimer() {
+                    this.stopFocusTimer();
+                    MnemOSState.focusTimerSecondsLeft = 25 * 60;
+                    this.updateTimerDisplay();
+                },
+
+                updateTimerDisplay() {
+                    const mins = Math.floor(
+                        MnemOSState.focusTimerSecondsLeft / 60,
+                    );
+                    const secs = MnemOSState.focusTimerSecondsLeft % 60;
+                    document.getElementById("focus-timer").textContent =
+                        `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+                },
+
+                showDesktopDialog(type, onConfirm) {
+                    const modal = document.getElementById("system-dialog");
+                    const card = document.getElementById("dialog-card");
+                    const title = document.getElementById("dialog-title");
+                    const message = document.getElementById("dialog-message");
+                    const actions = document.getElementById(
+                        "dialog-actions-container",
+                    );
+
+                    actions.innerHTML = "";
+                    modal.classList.remove("hidden");
+                    setTimeout(() => {
+                        card.classList.remove("scale-95", "opacity-0");
+                    }, 10);
+
+                    if (type === "about-system") {
+                        title.textContent = "About MnemOS Station";
+                        message.innerHTML = `MnemOS Local Workstation // Build Alpha 2.8.5<br><br>A private client-side operating simulation focused on sovereign information retention, zero-cloud dependency, and local indexing workflows.`;
+
+                        const okBtn = document.createElement("button");
+                        okBtn.className =
+                            "px-3 py-1 bg-sys-accent text-sys-bg font-bold text-[10px] rounded hover:opacity-90";
+                        okBtn.textContent = "Acknowledge";
+                        okBtn.onclick = () => this.closeDesktopDialog();
+                        actions.appendChild(okBtn);
+                    } else if (type === "wipe") {
+                        title.textContent = "Confirm Memory Purge";
+                        message.textContent =
+                            "Attention: Processing this request flushes all registers and resets workspace buffers back to a clean state. This operation is absolute and cannot be reversed.";
+
+                        const cancelBtn = document.createElement("button");
+                        cancelBtn.className =
+                            "px-3 py-1 border border-sys-border hover:bg-sys-bg text-sys-textActive font-semibold text-[10px] rounded";
+                        cancelBtn.textContent = "Abort Request";
+                        cancelBtn.onclick = () => this.closeDesktopDialog();
+
+                        const wipeBtn = document.createElement("button");
+                        wipeBtn.className =
+                            "px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-bold text-[10px] rounded";
+                        wipeBtn.textContent = "Purge Vault Registers";
+                        wipeBtn.onclick = () => {
+                            onConfirm();
+                            this.closeDesktopDialog();
+                        };
+
+                        actions.appendChild(cancelBtn);
+                        actions.appendChild(wipeBtn);
+                    }
+                },
+
+                closeDesktopDialog() {
+                    const modal = document.getElementById("system-dialog");
+                    const card = document.getElementById("dialog-card");
+                    card.classList.add("scale-95", "opacity-0");
+                    setTimeout(() => {
+                        modal.classList.add("hidden");
+                    }, 150);
+                },
+
+                deleteMemoryCard(id) {
+                    MnemOSState.deleteMemory(id);
+                    this.renderAll();
+                    this.showToast(
+                        `Node register index [${id.substring(5, 9)}] dropped.`,
+                        "error",
+                    );
+                },
+
+                promptWipeConfirmation() {
+                    this.showDesktopDialog("wipe", () => {
+                        localStorage.removeItem(STORAGE_KEY);
+                        MnemOSState.memories = [];
+                        MnemOSState.focusedItem = null;
+                        MnemOSState.persist();
+                        this.renderAll();
+                        this.showToast(
+                            "Local memory disks cleaned. Workstation reset successfully.",
+                            "error",
+                        );
+                    });
+                },
+
+                triggerExportAction() {
+                    try {
+                        const serialized = JSON.stringify(
+                            MnemOSState.memories,
+                            null,
+                            2,
+                        );
+                        const blob = new Blob([serialized], {
+                            type: "application/json",
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement("a");
+                        link.href = url;
+                        link.download = `mnemos_vault_registers_${Date.now()}.json`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                        this.showToast(
+                            "MnemOS register backup files saved to local downloads folder.",
+                            "success",
+                        );
+                    } catch (e) {
+                        this.showToast(
+                            "Workspace backup compilation failure.",
+                            "error",
+                        );
+                    }
+                },
+
+                toggleCommandPalette(show) {
+                    const palette = document.getElementById("command-palette");
+                    const card = document.getElementById("palette-card");
+                    const searchInput =
+                        document.getElementById("palette-search");
+
+                    if (show) {
+                        palette.classList.remove("hidden");
+                        setTimeout(() => {
+                            card.classList.remove("scale-95", "opacity-0");
+                            searchInput.focus();
+                        }, 50);
+                        searchInput.value = "";
+                        this.renderPaletteOptions();
+                    } else {
+                        card.classList.add("scale-95", "opacity-0");
+                        setTimeout(() => {
+                            palette.classList.add("hidden");
+                        }, 150);
+                    }
+                },
+
+                getCommands() {
+                    return [
+                        {
+                            command: "/search [query]",
+                            desc: "Filter memory timeline by search terms",
+                            action: (q) => this.runCommandSearch(q),
+                        },
+                        {
+                            command: "/focus",
+                            desc: "Isolate task parameters in the Focus workstation",
+                            action: () => this.openWindow("win-focus"),
+                        },
+                        {
+                            command: "/smelt",
+                            desc: "Open the Cognitive Smelter Forge window",
+                            action: () => this.openWindow("win-forge"),
+                        },
+                        {
+                            command: "/export",
+                            desc: "Archive entire local database registers to JSON file",
+                            action: () => this.triggerExportAction(),
+                        },
+                        {
+                            command: "/wipe",
+                            desc: "Sovereign database wipe sequence",
+                            action: () => this.promptWipeConfirmation(),
+                        },
+                    ];
+                },
+
+                renderPaletteOptions() {
+                    const container =
+                        document.getElementById("palette-options");
+                    container.innerHTML = "";
+                    const val = document
+                        .getElementById("palette-search")
+                        .value.trim()
+                        .toLowerCase();
+                    const commands = this.getCommands();
+
+                    const matches = commands.filter(
+                        (cmd) =>
+                            cmd.command.toLowerCase().includes(val) ||
+                            cmd.desc.toLowerCase().includes(val),
+                    );
+
+                    if (matches.length === 0) {
+                        container.innerHTML = `<div class="p-3 text-xs text-sys-textMuted italic mono-font">No match registry commands found.</div>`;
+                        return;
+                    }
+
+                    matches.forEach((match, index) => {
+                        const row = document.createElement("div");
+                        row.className = `p-2 rounded-lg text-xs cursor-pointer flex justify-between items-center transition-all mono-font ${index === 0 ? "bg-sys-accentDim text-sys-accent border border-sys-accent/20" : "border border-transparent text-sys-textMuted hover:text-sys-textActive hover:bg-sys-border/35"}`;
+                        row.innerHTML = `
+                        <span class="font-bold">${match.command}</span>
+                        <span class="text-[9px] text-sys-textMuted">${match.desc}</span>
+                    `;
+                        row.addEventListener("click", () => {
+                            const arg = val
+                                .substring(match.command.split(" ")[0].length)
+                                .trim();
+                            match.action(arg);
+                            this.toggleCommandPalette(false);
+                        });
+                        container.appendChild(row);
+                    });
+                },
+
+                handlePaletteKeyNav(e) {
+                    if (e.key === "Enter") {
+                        const val = document
+                            .getElementById("palette-search")
+                            .value.trim()
+                            .toLowerCase();
+                        const commands = this.getCommands();
+                        const matches = commands.filter(
+                            (cmd) =>
+                                cmd.command.toLowerCase().includes(val) ||
+                                cmd.desc.toLowerCase().includes(val),
+                        );
+
+                        if (matches.length > 0) {
+                            e.preventDefault();
+                            const match = matches[0];
+                            const arg = val
+                                .substring(match.command.split(" ")[0].length)
+                                .trim();
+                            match.action(arg);
+                            this.toggleCommandPalette(false);
+                        }
+                    }
+                },
+
+                runCommandSearch(query) {
+                    const searchField = document.getElementById("search-input");
+                    searchField.value = query;
+                    MnemOSState.searchQuery = query;
+
+                    const clearSearchBtn =
+                        document.getElementById("clear-search-btn");
+                    if (clearSearchBtn) {
+                        clearSearchBtn.classList.remove("hidden");
+                    }
+
+                    this.openWindow("win-vault");
+                    this.renderTimeline();
+                    this.showToast(
+                        `Search filter mapped query: "${query}"`,
+                        "info",
+                    );
+                },
+
+                showToast(message, type = "info") {
+                    const toast = document.createElement("div");
+                    let borderTheme = "border-sys-border";
+                    let icon = "";
+
+                    if (type === "success") {
+                        borderTheme = "border-sys-accent/40 text-sys-accent";
+                        icon = `<svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                    } else if (type === "error") {
+                        borderTheme = "border-red-500/40 text-red-500";
+                        icon = `<svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
+                    } else {
+                        borderTheme = "border-cyan-500/40 text-cyan-500";
+                        icon = `<svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                    }
+
+                    toast.className = `p-3 rounded-lg border bg-sys-surface shadow-xl flex items-center space-x-3.5 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto w-72 ${borderTheme}`;
+                    toast.innerHTML = `
+                    ${icon}
+                    <div class="flex-1 text-[10px] text-sys-textActive leading-snug font-semibold">${message}</div>
+                `;
+
+                    const wrapper = document.getElementById("toast-wrapper");
+                    wrapper.appendChild(toast);
+
+                    setTimeout(() => {
+                        toast.classList.remove("translate-y-2", "opacity-0");
+                    }, 50);
+
+                    setTimeout(() => {
+                        toast.classList.add("opacity-0", "scale-95");
+                        setTimeout(() => {
+                            toast.remove();
+                        }, 300);
+                    }, 4000);
+                },
+            };
+
+            window.addEventListener("DOMContentLoaded", () => {
+                MnemOSState.init();
+                UI.init();
+            });
+        </script>
+    </body>
+</html>
