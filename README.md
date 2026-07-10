@@ -1,25 +1,34 @@
 # MnemOS
 
-Welcome to MnemOS. This is a sovereign web workstation designed to stop your digital notes, half-baked ideas, and scratchpad thoughts from slipping into the internet abyss. 
+Hey there, welcome to MnemOS. Basically, I built a sovereign web workstation to stop my digital notes, half-baked ideas, and random scratchpad thoughts from slipping into the void.
 
-Most note apps let your data sit there forever until it turns into a digital graveyard. MnemOS treats your notes like actual living matter. They grow old, they decay, they get messy, and you have to actively engage with them to keep them alive.
+Most note-taking apps just let your data sit there forever until it becomes a massive digital graveyard. MnemOS is different—it treats your notes like living things. They age, they decay, they get messy, and you actually have to engage with them to keep them alive.
 
 ## The Features (Yes, They Actually Work)
 
 I got a bit tired of standard text inputs, so I built something completely different.
 
 ### 1. Schrödinger's Entropic Vault & Mnemonic Recall
-Your notes have a literal shelf life. If you leave a note sitting in your vault without looking at it, cognitive decay sets in. The text begins to scramble live on your screen, breaking down into quantum glyphs and blank nodes. 
-* **The Catch:** You cannot just click a button to fix it.
-* **The Fix:** Clicking a decayed note opens a Mnemonic Recall Decryption Terminal. The system parses your note, hides key conceptual concepts, and makes you solve a word bank puzzle to reconstruct your original thought. Solve it, and your note stabilizes back to perfect clarity.
+
+Your notes have a literal shelf life. If you just leave a note sitting in your vault without looking at it, cognitive decay kicks in. The text will literally start scrambling live on your screen, breaking down into weird glyphs and blank spots.
+
+The Catch: You can't just click an "undo" button to fix it.
+
+The Fix: Clicking on a decayed note boots up a Mnemonic Recall Terminal. The system parses your note, hides the main concepts, and makes you solve a word-bank puzzle to reconstruct your original thought. If you can solve it, your note stabilizes and goes back to perfect clarity.
 
 ### 2. The Interactive Word-Particle Smelter Reactor
-Instead of manually merging notes like a caveman, you throw them into a literal particle collider.
-* Select two reactant documents and they get smashed into pieces.
-* Their text content breaks down into individual physical word bubbles inside an HTML5 canvas governed by an orbital gravity loop.
-* You can click, drag, and throw these word bubbles around. 
-* Toss the important keywords into the glowing central Reaction Core and leave the fluff outside.
-* Hit engage, and the synthesis algorithm compiles a brand new composite document using only your curated terms, automatically carrying over tasks and deleting the old parent files.
+
+Instead of manually copying and pasting notes together like a caveman, you get to throw them into a literal particle collider.
+
+Pick two notes you want to merge, and watch them shatter.
+
+The text physically breaks down into little floating word bubbles inside a canvas, all pulled around by an orbital gravity loop.
+
+You can click, drag, and throw these words around like physics objects.
+
+Toss the most important keywords into the glowing central Reaction Core and leave all the useless fluff floating outside.
+
+Hit engage, and the system synthesizes a brand-new composite note using only the words you picked. It automatically carries over your tasks and nukes the old parent files.
 
 ## How to Test It Instantly
 
